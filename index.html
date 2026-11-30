@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح VIN السريع للجرد</title>
+  <title>ماسح آخر 7 أرقام للهيكل</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -81,14 +81,14 @@
       width: 100%;
       padding: 11px;
       margin-bottom: 8px;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
       border-radius: 8px;
       border: 1px solid #bcccdc;
       background: #f8fafc;
       color: #102a43;
       text-align: center;
-      letter-spacing: 1px;
+      letter-spacing: 2px;
       text-transform: uppercase;
     }
     .btn-row {
@@ -139,7 +139,7 @@
 </head>
 <body>
   <div class="card">
-    <h2>ماسح VIN السريع للجرد</h2>
+    <h2>ماسح آخر 7 أرقام للهيكل</h2>
 
     <div class="scanner-wrap">
       <video id="video" autoplay playsinline muted></video>
@@ -150,11 +150,11 @@
     </div>
 
     <div class="meta-row">
-      <span id="charCount">الخانات: 0 / 17</span>
+      <span id="charCount">آخر 7 أرقام: 0 / 7</span>
       <span id="modeBadge">الوضع: مسح سريع</span>
     </div>
 
-    <input type="text" id="vinInput" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
+    <input type="text" id="vinInput" placeholder="آخر 7 أرقام (مثال: 3082937)" maxlength="7">
     <input type="text" id="refInput" placeholder="الرقم المرجعي (اختياري)">
 
     <div class="btn-row">
@@ -188,51 +188,33 @@
     let scanTimer = null;
 
     vinInput.addEventListener('input', function () {
-      this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
-      charCount.textContent = 'الخانات: ' + this.value.length + ' / 17';
+      this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 7);
+      charCount.textContent = 'آخر 7 أرقام: ' + this.value.length + ' / 7';
     });
 
-    function isValidVinCheckDigit(vin) {
-      if (!vin || vin.length !== 17) return false;
-      const map = {
-        A:1, B:2, C:3, D:4, E:5, F:6, G:7, H:8,
-        J:1, K:2, L:3, M:4, N:5, P:7, R:9,
-        S:2, T:3, U:4, V:5, W:6, X:7, Y:8, Z:9,
-        '0':0, '1':1, '2':2, '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9
-      };
-      const weights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
-      let sum = 0;
-      for (let i = 0; i < 17; i++) {
-        const val = map[vin[i]];
-        if (val === undefined) return false;
-        sum += val * weights[i];
-      }
-      const rem = sum % 11;
-      const expected = rem === 10 ? 'X' : String(rem);
-      return vin[8] === expected;
+    function normalizeChars(raw) {
+      if (!raw) return '';
+      return raw
+        .toUpperCase()
+        .replace(/[OQD]/g, '0')
+        .replace(/[IL]/g, '1')
+        .replace(/Z/g, '2')
+        .replace(/S/g, '5')
+        .replace(/B/g, '8')
+        .replace(/[^A-HJ-NPR-Z0-9]/g, '');
     }
 
-    function extractBestVin(rawText) {
-      if (!rawText) return '';
-      let s = rawText.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
-      s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
+    function extractLast7(rawText) {
+      const cleaned = normalizeChars(rawText);
+      if (cleaned.length < 7) return '';
 
-      const candidates = [];
-      for (let i = 0; i <= s.length - 17; i++) {
-        candidates.push(s.slice(i, i + 17));
+      if (cleaned.length >= 17) {
+        const vinTail = cleaned.slice(-7);
+        if (/^[A-HJ-NPR-Z0-9]{7}$/.test(vinTail)) return vinTail;
       }
-      if (s.length === 18) {
-        for (let i = 0; i < 17; i++) {
-          if (s[i] === s[i + 1]) {
-            candidates.unshift(s.slice(0, i) + s.slice(i + 1));
-          }
-        }
-      }
-      for (const c of candidates) {
-        if (isValidVinCheckDigit(c)) return c;
-      }
-      return candidates.length > 0 ? candidates[0] : s.slice(0, 17);
+
+      const match7 = cleaned.match(/[A-HJ-NPR-Z0-9]{7}$/);
+      return match7 ? match7[0] : cleaned.slice(-7);
     }
 
     function buildFastCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
@@ -276,7 +258,7 @@
         tessedit_char_whitelist: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',
         tessedit_pageseg_mode: '7'
       });
-      statusEl.textContent = 'جاهز — مرّر رقم الهيكل داخل المستطيل الأخضر';
+      statusEl.textContent = 'جاهز — مرّر رقم الهيكل لالتقاط آخر 7 أرقام';
       startLoop();
     }
 
@@ -323,7 +305,7 @@
         liveBtn.textContent = 'إيقاف المسح';
         liveBtn.classList.add('active');
         modeBadge.textContent = 'الوضع: مسح سريع';
-        statusEl.textContent = 'مرّر رقم الهيكل داخل المستطيل الأخضر...';
+        statusEl.textContent = 'مرّر رقم الهيكل لالتقاط آخر 7 أرقام...';
         startLoop();
       } else {
         stopLoop();
@@ -334,15 +316,15 @@
       }
     }
 
-    function lockVinResult(vin, sourceLabel) {
-      vinInput.value = vin;
-      charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+    function lockLast7Result(last7, sourceLabel) {
+      vinInput.value = last7;
+      charCount.textContent = 'آخر 7 أرقام: 7 / 7';
       isScanning = false;
       stopLoop();
       liveBtn.textContent = 'مسح سيارة جديدة';
       liveBtn.classList.remove('active');
       modeBadge.textContent = sourceLabel;
-      statusEl.textContent = 'تم الالتقاط — راجع ثم اضغط إرسال للشيت';
+      statusEl.textContent = 'تم التقاط آخر 7 أرقام — اضغط إرسال للشيت';
       if (navigator.vibrate) navigator.vibrate(80);
     }
 
@@ -367,9 +349,9 @@
           try {
             const codes = await barcodeDetector.detect(rawCanvas);
             for (const item of codes) {
-              const vin = extractBestVin(item.rawValue || '');
-              if (vin.length === 17) {
-                lockVinResult(vin, 'باركود سريع ✓');
+              const last7 = extractLast7(item.rawValue || '');
+              if (last7.length === 7) {
+                lockLast7Result(last7, 'باركود (7 خانات) ✓');
                 return;
               }
             }
@@ -379,12 +361,9 @@
         if (worker) {
           const binCanvas = buildFastCanvas(video, cropX, cropY, cropW, cropH, 960, 180);
           const res = await worker.recognize(binCanvas);
-          const vin = extractBestVin(res.data.text);
-          if (vin.length === 17) {
-            lockVinResult(vin, isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'تم الالتقاط ✓');
-          } else if (vin.length > 0) {
-            vinInput.value = vin;
-            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+          const last7 = extractLast7(res.data.text);
+          if (last7.length === 7) {
+            lockLast7Result(last7, 'تم الالتقاط ✓');
           }
         }
       } catch (_) {}
@@ -415,15 +394,15 @@
             const res = worker
               ? await worker.recognize(canvas)
               : await Tesseract.recognize(canvas, 'eng');
-            const vin = extractBestVin(res.data.text);
-            vinInput.value = vin;
-            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
-            modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'صورة سريعة';
-            statusEl.textContent = vin.length === 17
-              ? 'تمت القراءة — راجع الخانات ثم اضغط إرسال للشيت'
-              : 'تمت قراءة (' + vin.length + '/17) — عدّل أو أكمل ثم أرسل للشيت';
+            const last7 = extractLast7(res.data.text);
+            vinInput.value = last7;
+            charCount.textContent = 'آخر 7 أرقام: ' + last7.length + ' / 7';
+            modeBadge.textContent = last7.length === 7 ? 'تم الالتقاط ✓' : 'قراءة جزئية';
+            statusEl.textContent = last7.length === 7
+              ? 'تم استخراج آخر 7 أرقام — اضغط إرسال للشيت'
+              : 'راجع أو أكمل آخر 7 أرقام ثم أرسل للشيت';
           } catch (_) {
-            statusEl.textContent = 'تعذرت القراءة — اكتب الرقم يدوياً وأرسل للشيت';
+            statusEl.textContent = 'تعذرت القراءة — اكتب آخر 7 أرقام يدوياً';
           }
         };
         img.src = e.target.result;
@@ -436,7 +415,7 @@
       const ref = refInput.value.trim();
 
       if (!vin) {
-        statusEl.textContent = 'مرّر الكاميرا على رقم الهيكل أو اكتبه أولاً';
+        statusEl.textContent = 'مرّر الكاميرا أو اكتب آخر 7 أرقام أولاً';
         return;
       }
 
@@ -452,7 +431,7 @@
       .then(function () {
         statusEl.textContent = 'تم الحفظ: ' + vin + ' — جاهز للسيارة التالية';
         vinInput.value = '';
-        charCount.textContent = 'الخانات: 0 / 17';
+        charCount.textContent = 'آخر 7 أرقام: 0 / 7';
         modeBadge.textContent = 'الوضع: مسح سريع';
         sendBtn.disabled = false;
         isScanning = true;
