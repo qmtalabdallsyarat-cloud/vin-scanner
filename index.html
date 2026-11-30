@@ -23,11 +23,7 @@
       padding: 14px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }
-    h2 {
-      margin: 0 0 10px;
-      font-size: 18px;
-      color: #243b53;
-    }
+    h2 { margin: 0 0 10px; font-size: 18px; color: #243b53; }
     .scanner-wrap {
       position: relative;
       width: 100%;
@@ -37,104 +33,50 @@
       overflow: hidden;
       margin-bottom: 10px;
     }
-    #video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    #video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .aim-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
       pointer-events: none;
     }
     .aim-box {
-      width: 94%;
-      height: 54px;
-      border: 2px solid #2f855a;
-      border-radius: 6px;
+      width: 94%; height: 54px;
+      border: 2px solid #2f855a; border-radius: 6px;
       background: transparent;
       box-shadow: 0 0 0 9999px rgba(16, 42, 67, 0.55);
     }
     .aim-label {
-      color: #ffffff;
-      font-size: 12px;
-      margin-top: 8px;
+      color: #ffffff; font-size: 12px; margin-top: 8px;
       background: rgba(16, 42, 67, 0.85);
-      padding: 4px 10px;
-      border-radius: 5px;
+      padding: 4px 10px; border-radius: 5px;
     }
     .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: #486581;
-      margin-bottom: 6px;
-      padding: 0 2px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #486581; margin-bottom: 6px; padding: 0 2px;
     }
     input[type="text"] {
-      width: 100%;
-      padding: 11px;
-      margin-bottom: 8px;
-      font-size: 16px;
-      font-weight: bold;
-      border-radius: 8px;
-      border: 1px solid #bcccdc;
-      background: #f8fafc;
-      color: #102a43;
-      text-align: center;
-      letter-spacing: 1px;
-      text-transform: uppercase;
+      width: 100%; padding: 11px; margin-bottom: 8px;
+      font-size: 16px; font-weight: bold;
+      border-radius: 8px; border: 1px solid #bcccdc;
+      background: #f8fafc; color: #102a43;
+      text-align: center; letter-spacing: 1px; text-transform: uppercase;
     }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
+    .btn-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .btn {
-      flex: 1;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: bold;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      color: #ffffff;
+      flex: 1; padding: 12px; font-size: 14px; font-weight: bold;
+      border: none; border-radius: 8px; cursor: pointer; color: #ffffff;
     }
     .btn-live { background-color: #2f855a; }
     .btn-live.active { background-color: #c53030; }
     .btn-send { background-color: #2b6cb0; }
     .btn-fallback {
-      width: 100%;
-      background-color: #486581;
-      font-size: 13px;
-      padding: 10px;
-      display: block;
-      border-radius: 8px;
-      color: #ffffff;
-      font-weight: bold;
-      cursor: pointer;
+      width: 100%; background-color: #486581; font-size: 13px; padding: 10px;
+      display: block; border-radius: 8px; color: #ffffff; font-weight: bold; cursor: pointer;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    #status {
-      margin-top: 8px;
-      font-size: 13px;
-      color: #334e68;
-      min-height: 20px;
-      word-break: break-word;
-    }
-    .visually-hidden-file {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
+    #status { margin-top: 8px; font-size: 13px; color: #334e68; min-height: 20px; word-break: break-word; }
+    .visually-hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -180,18 +122,24 @@
     const charCount = document.getElementById('charCount');
     const modeBadge = document.getElementById('modeBadge');
 
+    const OCR_W = 1600;   // عرض صورة القراءة
+    const OCR_H = 300;    // ارتفاع صورة القراءة
+    const VOTES_NEEDED = 3; // عدد مرات تكرار نفس القراءة قبل القبول (لو check digit مش صحيح)
+
     const hasNativeBarcode = ('BarcodeDetector' in window);
     let barcodeDetector = null;
     let worker = null;
     let isScanning = true;
     let isBusy = false;
     let scanTimer = null;
+    let votes = {};
 
     vinInput.addEventListener('input', function () {
       this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
       charCount.textContent = 'الخانات: ' + this.value.length + ' / 17';
     });
 
+    /* ---------- التحقق من الـ VIN ---------- */
     function isValidVinCheckDigit(vin) {
       if (!vin || vin.length !== 17) return false;
       const map = {
@@ -212,8 +160,9 @@
       return vin[8] === expected;
     }
 
+    /* يرجّع { vin, valid } — يفضّل المرشح اللي check digit بتاعه سليم */
     function extractBestVin(rawText) {
-      if (!rawText) return '';
+      if (!rawText) return { vin: '', valid: false };
       let s = rawText.toUpperCase().replace(/[^A-Z0-9]/g, '');
       s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
       s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
@@ -222,6 +171,7 @@
       for (let i = 0; i <= s.length - 17; i++) {
         candidates.push(s.slice(i, i + 17));
       }
+      // حرف مكرر زيادة (قراءة 18 حرف)
       if (s.length === 18) {
         for (let i = 0; i < 17; i++) {
           if (s[i] === s[i + 1]) {
@@ -230,39 +180,47 @@
         }
       }
       for (const c of candidates) {
-        if (isValidVinCheckDigit(c)) return c;
+        if (isValidVinCheckDigit(c)) return { vin: c, valid: true };
       }
-      return candidates.length > 0 ? candidates[0] : s.slice(0, 17);
+      if (candidates.length > 0) return { vin: candidates[0], valid: false };
+      return { vin: s.slice(0, 17), valid: false };
     }
 
+    /* ---------- معالجة الصورة: تمديد التباين بدل الأبيض/أسود ---------- */
     function buildFastCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
       const canvas = document.createElement('canvas');
       canvas.width = outW;
       canvas.height = outH;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
 
       const imgData = ctx.getImageData(0, 0, outW, outH);
       const data = imgData.data;
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 16) {
-        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+
+      let min = 255, max = 0, sum = 0, n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (g < min) min = g;
+        if (g > max) max = g;
+        sum += g; n++;
       }
-      const avg = sum / (data.length / 16);
-      const invert = avg < 110;
+      const avg = sum / n;
+      const range = (max - min) || 1;
+      const invert = avg < 110; // خلفية غامقة وحروف فاتحة
 
       for (let i = 0; i < data.length; i += 4) {
         let g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        g = (g - min) * 255 / range;
         if (invert) g = 255 - g;
-        const v = g > avg ? 255 : 0;
-        data[i] = v;
-        data[i + 1] = v;
-        data[i + 2] = v;
+        data[i] = data[i + 1] = data[i + 2] = g;
       }
-      ctx.putImageData(new ImageData(data, outW, outH), 0, 0);
+      ctx.putImageData(imgData, 0, 0);
       return canvas;
     }
 
+    /* ---------- تشغيل المحركات ---------- */
     async function initEngines() {
       if (hasNativeBarcode) {
         try {
@@ -285,9 +243,8 @@
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            focusMode: { ideal: 'continuous' }
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
           },
           audio: false
         });
@@ -307,7 +264,8 @@
 
     function startLoop() {
       if (scanTimer) clearInterval(scanTimer);
-      scanTimer = setInterval(fastScanTick, 250);
+      votes = {};
+      scanTimer = setInterval(fastScanTick, 400);
     }
 
     function stopLoop() {
@@ -339,11 +297,24 @@
       charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
       isScanning = false;
       stopLoop();
+      votes = {};
       liveBtn.textContent = 'مسح سيارة جديدة';
       liveBtn.classList.remove('active');
       modeBadge.textContent = sourceLabel;
       statusEl.textContent = 'تم الالتقاط — راجع ثم اضغط إرسال للشيت';
       if (navigator.vibrate) navigator.vibrate(80);
+    }
+
+    /* تصويت على أكثر من إطار بدل القفل على أول قراءة */
+    function vote(vin, valid) {
+      votes[vin] = (votes[vin] || 0) + 1;
+      if (valid) {
+        lockVinResult(vin, 'تم التحقق ✓');
+      } else if (votes[vin] >= VOTES_NEEDED) {
+        lockVinResult(vin, 'تم الالتقاط (راجع الأحرف)');
+      } else {
+        statusEl.textContent = 'جاري التأكد من القراءة (' + votes[vin] + '/' + VOTES_NEEDED + ')...';
+      }
     }
 
     async function fastScanTick() {
@@ -357,19 +328,17 @@
         const cropX = Math.floor((vw - cropW) / 2);
         const cropY = Math.floor((vh - cropH) / 2);
 
-        const rawCanvas = document.createElement('canvas');
-        rawCanvas.width = 960;
-        rawCanvas.height = 180;
-        const rctx = rawCanvas.getContext('2d');
-        rctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, 960, 180);
-
         if (barcodeDetector) {
           try {
+            const rawCanvas = document.createElement('canvas');
+            rawCanvas.width = OCR_W;
+            rawCanvas.height = OCR_H;
+            rawCanvas.getContext('2d').drawImage(video, cropX, cropY, cropW, cropH, 0, 0, OCR_W, OCR_H);
             const codes = await barcodeDetector.detect(rawCanvas);
             for (const item of codes) {
-              const vin = extractBestVin(item.rawValue || '');
-              if (vin.length === 17) {
-                lockVinResult(vin, 'باركود سريع ✓');
+              const r = extractBestVin(item.rawValue || '');
+              if (r.vin.length === 17) {
+                lockVinResult(r.vin, 'باركود سريع ✓');
                 return;
               }
             }
@@ -377,15 +346,13 @@
         }
 
         if (worker) {
-          const binCanvas = buildFastCanvas(video, cropX, cropY, cropW, cropH, 960, 180);
-          const res = await worker.recognize(binCanvas);
-          const vin = extractBestVin(res.data.text);
-          if (vin.length === 17) {
-            lockVinResult(vin, isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'تم الالتقاط ✓');
-          } else if (vin.length > 0) {
-            vinInput.value = vin;
-            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+          const procCanvas = buildFastCanvas(video, cropX, cropY, cropW, cropH, OCR_W, OCR_H);
+          const res = await worker.recognize(procCanvas);
+          const r = extractBestVin(res.data.text);
+          if (r.vin.length === 17) {
+            vote(r.vin, r.valid);
           }
+          // القراءات الناقصة تتجاهل ولا تُكتب في الخانة
         }
       } catch (_) {}
       finally {
@@ -393,6 +360,7 @@
       }
     }
 
+    /* ---------- التصوير الفوري (صورة كاملة) ---------- */
     cameraInput.addEventListener('change', function () {
       const file = this.files && this.files[0];
       if (!file) return;
@@ -406,22 +374,28 @@
       reader.onload = function (e) {
         const img = new Image();
         img.onload = async function () {
-          const maxW = 1200;
+          const maxW = 1600;
           const scale = img.width > maxW ? maxW / img.width : 1;
           const outW = Math.round(img.width * scale);
           const outH = Math.round(img.height * scale);
           const canvas = buildFastCanvas(img, 0, 0, img.width, img.height, outW, outH);
           try {
-            const res = worker
-              ? await worker.recognize(canvas)
-              : await Tesseract.recognize(canvas, 'eng');
-            const vin = extractBestVin(res.data.text);
-            vinInput.value = vin;
-            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
-            modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'صورة سريعة';
-            statusEl.textContent = vin.length === 17
+            let res;
+            if (worker) {
+              // الصورة كاملة فيها أكتر من سطر، فنستخدم وضع البلوك مؤقتاً
+              await worker.setParameters({ tessedit_pageseg_mode: '6' });
+              res = await worker.recognize(canvas);
+              await worker.setParameters({ tessedit_pageseg_mode: '7' });
+            } else {
+              res = await Tesseract.recognize(canvas, 'eng');
+            }
+            const r = extractBestVin(res.data.text);
+            vinInput.value = r.vin;
+            charCount.textContent = 'الخانات: ' + r.vin.length + ' / 17';
+            modeBadge.textContent = r.valid ? 'تم التحقق ✓' : 'صورة سريعة';
+            statusEl.textContent = r.vin.length === 17
               ? 'تمت القراءة — راجع الخانات ثم اضغط إرسال للشيت'
-              : 'تمت قراءة (' + vin.length + '/17) — عدّل أو أكمل ثم أرسل للشيت';
+              : 'تمت قراءة (' + r.vin.length + '/17) — عدّل أو أكمل ثم أرسل للشيت';
           } catch (_) {
             statusEl.textContent = 'تعذرت القراءة — اكتب الرقم يدوياً وأرسل للشيت';
           }
@@ -429,14 +403,19 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+      this.value = '';
     });
 
+    /* ---------- الإرسال للشيت ---------- */
     function sendToSheet() {
       const vin = vinInput.value.trim().toUpperCase();
       const ref = refInput.value.trim();
 
       if (!vin) {
         statusEl.textContent = 'مرّر الكاميرا على رقم الهيكل أو اكتبه أولاً';
+        return;
+      }
+      if (vin.length !== 17 && !confirm('الرقم ' + vin.length + ' خانة فقط (مش 17). تبعته برضه؟')) {
         return;
       }
 
