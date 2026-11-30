@@ -1,215 +1,209 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح VIN السريع للجرد</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Tahoma, Arial, sans-serif; background:#eef1f4; color:#1f2933; margin:0; padding:12px; text-align:center; }
-    .card { max-width:440px; margin:0 auto; background:#fff; border-radius:12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
-    h2 { margin:0 0 6px; font-size:18px; color:#243b53; }
-    .hint { font-size:12px; color:#627d98; margin:0 0 12px; line-height:1.6; }
-    .btn { display:block; width:100%; padding:14px; font-size:15px; font-weight:bold; border:none; border-radius:8px; cursor:pointer; color:#fff; margin-bottom:8px; text-align:center; }
-    .btn-cap { background:#2f855a; font-size:18px; padding:20px; }
-    .btn-gal { background:#486581; font-size:13px; padding:10px; }
-    .btn-send { background:#2b6cb0; }
-    .btn:disabled, .disabled { opacity:.55; pointer-events:none; }
-    #snap { display:none; width:100%; max-height:150px; object-fit:contain; border-radius:8px; margin-bottom:8px; background:#f0f4f8; }
-    .meta-row { display:flex; justify-content:space-between; font-size:12px; color:#486581; margin-bottom:6px; padding:0 2px; }
-    input[type="text"] { width:100%; padding:11px; margin-bottom:8px; font-size:16px; font-weight:bold; border-radius:8px; border:1px solid #bcccdc; background:#f8fafc; color:#102a43; text-align:center; letter-spacing:1px; text-transform:uppercase; }
-    #status { margin-top:6px; font-size:13px; color:#334e68; min-height:20px; word-break:break-word; }
-    .ping { background:none; border:none; color:#829ab1; font-size:11px; margin-top:10px; text-decoration:underline; cursor:pointer; }
-    .vh { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ماسح VIN السريع للجرد</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:Tahoma,Arial,sans-serif;background:#eef1f4;color:#1f2933;margin:0;padding:10px;text-align:center}
+.card{max-width:460px;margin:0 auto 10px;background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{margin:0 0 8px;font-size:17px;color:#243b53;display:flex;justify-content:space-between;align-items:center}
+.cnt{font-size:12px;background:#e6fffa;color:#276749;padding:3px 9px;border-radius:12px}
+.cam{position:relative;height:240px;background:#102a43;border-radius:10px;overflow:hidden}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.box{width:94%;height:62px;border:2px solid #38a169;border-radius:6px;box-shadow:0 0 0 9999px rgba(16,42,67,.45)}
+.box.ok{border-color:#f6e05e}
+.lbl{color:#fff;font-size:12px;margin-top:8px;background:rgba(16,42,67,.85);padding:4px 10px;border-radius:5px}
+.tools{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;direction:ltr}
+.tools button{background:rgba(16,42,67,.8);color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px}
+.tools input{flex:1}
+.bar{height:5px;background:#d9e2ec;border-radius:3px;margin:6px 0;overflow:hidden}
+#bar{height:100%;width:0;background:#38a169;transition:width .2s}
+#status{font-size:13px;color:#334e68;min-height:20px;word-break:break-word;margin:4px 0}
+.row{display:flex;gap:8px;margin:6px 0}
+.btn{flex:1;padding:12px;font-size:14px;font-weight:bold;border:0;border-radius:8px;color:#fff;cursor:pointer;display:block}
+.g{background:#2f855a}.b{background:#2b6cb0}.s{background:#486581}.r{background:#c53030}.btn:disabled{opacity:.55}
+input[type=text]{width:100%;padding:11px;margin:4px 0;font-size:16px;font-weight:bold;border-radius:8px;border:1px solid #bcccdc;background:#f8fafc;text-align:center;letter-spacing:1px;text-transform:uppercase}
+#l6{font-size:26px;font-weight:bold;letter-spacing:3px;color:#c05621;min-height:34px}
+.meta{font-size:12px;color:#486581;display:flex;justify-content:space-between}
+.warn{color:#c53030;font-weight:bold;font-size:13px}
+.set{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;justify-content:center;color:#486581}
+.set select{font-size:12px}
+.li{display:flex;justify-content:space-between;font-size:13px;padding:6px 2px;border-bottom:1px solid #eef1f4;direction:ltr}
+.li b{color:#c05621}
+.vh{position:absolute;width:1px;height:1px;opacity:0}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h2>ماسح VIN السريع للجرد</h2>
-    <p class="hint">هتفتح كاميرا الموبايل نفسها (أوضح بكتير). قرّب لحد ما الرقم يبان حاد، اضغط على الشاشة للفوكس، وصوّر. مش لازم تضبطه في مستطيل.</p>
-
-    <label for="camInput" class="btn btn-cap" id="capBtn">📷 تصوير رقم الهيكل</label>
-    <input type="file" id="camInput" class="vh" accept="image/*" capture="environment">
-
-    <label for="galInput" class="btn btn-gal" id="galBtn">اختيار صورة من المعرض</label>
-    <input type="file" id="galInput" class="vh" accept="image/*">
-
-    <img id="snap" alt="">
-
-    <div class="meta-row">
-      <span id="charCount">الخانات: 0 / 17</span>
-      <span id="modeBadge">—</span>
-    </div>
-
-    <input type="text" id="vinInput" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
-    <input type="text" id="refInput" placeholder="الرقم المرجعي (اختياري)">
-
-    <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
-
-    <div id="status">جاهز</div>
-    <button type="button" class="ping" onclick="pingServer()">اختبار الاتصال بالسكربت</button>
+<div class="card">
+  <h2><span>ماسح VIN للجرد</span><span class="cnt">اليوم: <span id="cnt">0</span> <span id="pend"></span></span></h2>
+  <div class="cam">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="ov"><div class="box" id="box"></div><div class="lbl">ثبّت الرقم داخل المستطيل — القراءة تلقائية</div></div>
+    <div class="tools"><button id="torch" hidden>🔦</button><input type="range" id="zoom" hidden></div>
   </div>
+  <div class="bar"><div id="bar"></div></div>
+  <div id="status">جاري تشغيل الكاميرا...</div>
+  <div class="row">
+    <button class="btn g" onclick="manual()">⚡ التقاط الآن</button>
+    <label class="btn s" for="photo">📷 كاميرا الموبايل</label>
+    <input type="file" id="photo" class="vh" accept="image/*" capture="environment">
+  </div>
+</div>
 
-  <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzWHfARbW5XAfA82jDQgc_QK_F6ZhN1rtYuh0AVP46rKXA6cGtVT5on7YCP9Of6YMBftw/exec';
-    const SECRET = 'غيّر_الكلمة_دي'; // لازم تطابق SECRET في Apps Script
-    const MAX_SIDE = 2000;           // أطول ضلع للصورة المبعوتة
+<div class="card">
+  <div id="l6"></div>
+  <input type="text" id="vin" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
+  <div class="meta"><span id="cc">الخانات: 0 / 17</span><span id="info"></span></div>
+  <div class="warn" id="dup"></div>
+  <input type="text" id="ref" placeholder="الموقع / المرجع (اختياري)">
+  <div class="row">
+    <button class="btn b" id="sendBtn" onclick="send()">إرسال للشيت</button>
+    <button class="btn r" onclick="rescan()">مسح جديد</button>
+  </div>
+  <div class="set">
+    <label>الوضع: <select id="mode"><option value="smart">ذكي (Gemini)</option><option value="local">محلي (Tesseract)</option></select></label>
+    <label><input type="checkbox" id="auto"> إرسال تلقائي عند التحقق</label>
+    <label><input type="checkbox" id="sticky"> تثبيت الموقع</label>
+    <label><input type="checkbox" id="sound"> صوت</label>
+  </div>
+</div>
 
-    const vinInput = document.getElementById('vinInput');
-    const refInput = document.getElementById('refInput');
-    const statusEl = document.getElementById('status');
-    const sendBtn = document.getElementById('sendBtn');
-    const capBtn = document.getElementById('capBtn');
-    const galBtn = document.getElementById('galBtn');
-    const charCount = document.getElementById('charCount');
-    const modeBadge = document.getElementById('modeBadge');
-    const snap = document.getElementById('snap');
+<div class="card">
+  <div class="row"><button class="btn s" onclick="exportCsv()">تصدير CSV</button><button class="btn s" onclick="flush()">إعادة إرسال المعلّق</button><button class="btn s" onclick="clearH()">مسح السجل</button></div>
+  <div id="list"></div>
+</div>
 
-    vinInput.addEventListener('input', function () {
-      this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
-      charCount.textContent = 'الخانات: ' + this.value.length + ' / 17';
-    });
+<script>
+const URL_='https://script.google.com/macros/s/AKfycbzWHfARbW5XAfA82jDQgc_QK_F6ZhN1rtYuh0AVP46rKXA6cGtVT5on7YCP9Of6YMBftw/exec';
+const SECRET='غيّر_الكلمة_دي'; // لازم تطابق SECRET في Apps Script
+const $=id=>document.getElementById(id);
+let S={mode:'smart',auto:false,sticky:true,sound:true},H=[];
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('vs_set')||'{}'));H=JSON.parse(localStorage.getItem('vs_hist')||'[]');}catch(_){}
+const save=()=>{try{localStorage.setItem('vs_hist',JSON.stringify(H.slice(-1500)));localStorage.setItem('vs_set',JSON.stringify(S));}catch(_){}};
+const setStatus=t=>$('status').textContent=t;
+['mode'].forEach(k=>{$(k).value=S[k];$(k).onchange=e=>{S[k]=e.target.value;save();};});
+['auto','sticky','sound'].forEach(k=>{$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save();};});
 
-    function isValidVinCheckDigit(vin) {
-      if (!vin || vin.length !== 17) return false;
-      const map = {A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
-      const w = [8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
-      let sum = 0;
-      for (let i = 0; i < 17; i++) {
-        const ch = vin[i];
-        const v = /\d/.test(ch) ? Number(ch) : map[ch];
-        if (v === undefined) return false;
-        sum += v * w[i];
-      }
-      const rem = sum % 11;
-      return vin[8] === (rem === 10 ? 'X' : String(rem));
+/* ---- VIN ---- */
+const W=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2],M={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
+function valid(v){if(!v||v.length!==17)return false;let s=0;for(let i=0;i<17;i++){const c=v[i],n=/\d/.test(c)?+c:M[c];if(n===undefined)return false;s+=n*W[i];}const r=s%11;return v[8]===(r===10?'X':String(r));}
+const fix=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/I/g,'1').replace(/[OQ]/g,'0');
+const clean=t=>fix(t).slice(0,17);
+function best(t){const s=fix(t),c=[];for(let i=0;i<=s.length-17;i++)c.push(s.slice(i,i+17));return c.find(valid)||c[0]||'';}
+const CT={J:'اليابان',K:'كوريا',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا/إسبانيا',Z:'إيطاليا',1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',9:'البرازيل',M:'الهند/تايلاند',Y:'السويد',R:'تايوان'},YC='ABCDEFGHJKLMNPRSTVWXY123456789';
+function info(v){if(v.length<10)return'';const i=YC.indexOf(v[9]);let y='';if(i>=0){y=1980+i;while(y+30<=new Date().getFullYear()+1)y+=30;y='~'+y;}return[CT[v[0]],y].filter(Boolean).join(' • ');}
+function render(){const v=$('vin').value;$('cc').textContent='الخانات: '+v.length+' / 17';$('l6').textContent=v.length>=6?'آخر 6: '+v.slice(-6):'';$('info').textContent=info(v);const d=H.find(h=>h.vin===v);$('dup').textContent=v.length===17&&d?'⚠ اتمسحت قبل كده ('+new Date(d.t).toLocaleString('ar-EG')+')':'';}
+$('vin').oninput=function(){this.value=this.value.replace(/[^A-HJ-NPR-Z0-9]/gi,'').toUpperCase().slice(0,17);render();};
+
+/* ---- صوت ---- */
+function beep(ok){if(!S.sound)return;try{const a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?880:300;g.gain.value=.15;o.start();o.stop(a.currentTime+(ok?.12:.3));}catch(_){}}
+
+/* ---- الكاميرا ---- */
+const video=$('video');let track,scanning=true,inflight=false,bd=null,bdBusy=false,prev=null,steady=0,maxSh=1,needMove=false,lastReq=0,votes={};
+async function cam(){
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    video.srcObject=st;track=st.getVideoTracks()[0];
+    const cap=track.getCapabilities?track.getCapabilities():{};
+    try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(_){}
+    if(cap.torch){$('torch').hidden=false;let on=false;$('torch').onclick=()=>{on=!on;track.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});};}
+    if(cap.zoom){const z=$('zoom');z.min=cap.zoom.min;z.max=cap.zoom.max;z.step=cap.zoom.step||.1;z.value=cap.zoom.min;z.hidden=false;z.oninput=()=>track.applyConstraints({advanced:[{zoom:+z.value}]}).catch(()=>{});}
+    if('BarcodeDetector' in window)try{bd=new BarcodeDetector({formats:['code_39','code_128','data_matrix','qr_code']});}catch(_){}
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+    setStatus('جاهز — وجّه الكاميرا على رقم الهيكل');setInterval(tick,220);
+  }catch(e){setStatus('الكاميرا مش شغالة — استخدم زر كاميرا الموبايل أو اكتب الرقم');}
+}
+function grab(maxW,hf){const vw=video.videoWidth,vh=video.videoHeight,cw=vw*.94,ch=vh*hf,c=document.createElement('canvas'),k=Math.min(1,maxW/cw);c.width=Math.round(cw*k);c.height=Math.round(ch*k);c.getContext('2d').drawImage(video,vw*.03,(vh-ch)/2,cw,ch,0,0,c.width,c.height);return c;}
+const an=document.createElement('canvas');an.width=160;an.height=40;const ax=an.getContext('2d',{willReadFrequently:true});
+function analyze(){
+  const vw=video.videoWidth,vh=video.videoHeight;ax.drawImage(video,vw*.03,vh*.35,vw*.94,vh*.3,0,0,160,40);
+  const d=ax.getImageData(0,0,160,40).data,g=new Float32Array(6400);
+  for(let i=0;i<6400;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  let sh=0,df=0;
+  for(let y=1;y<39;y++)for(let x=1;x<159;x++){const i=y*160+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-160]-g[i+160];sh+=l*l;}
+  sh/=6000;
+  if(prev){for(let i=0;i<6400;i+=3)df+=Math.abs(g[i]-prev[i]);df/=2134;}else df=99;
+  prev=g;return{df,sh};
+}
+function tick(){
+  if(!scanning||!video.videoWidth)return;
+  const{df,sh}=analyze();maxSh=Math.max(sh,maxSh*.97);
+  if(df>14)needMove=false;
+  const local=S.mode==='local',ok=df<8&&sh>15&&sh>maxSh*.5;
+  steady=ok?steady+1:0;$('bar').style.width=Math.min(100,steady/(local?2:4)*100)+'%';$('box').classList.toggle('ok',ok);
+  if(bd&&!bdBusy&&!inflight){bdBusy=true;bd.detect(grab(1100,.5)).then(r=>{for(const x of r){const v=clean(x.rawValue);if(v.length===17){lock(v,'باركود ✓');break;}}}).catch(()=>{}).finally(()=>bdBusy=false);}
+  if(!inflight&&steady>=(local?2:4)&&(local||!needMove)&&Date.now()-lastReq>(local?500:2500))read(grab(1400,.4),'live');
+}
+function manual(){if(!video.videoWidth)return setStatus('الكاميرا لسه مجهزتش');read(grab(1600,.45),'manual');}
+
+/* ---- القراءة ---- */
+async function remote(c){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ocr',token:SECRET,image:c.toDataURL('image/jpeg',.85).split(',')[1]}),signal:ctl.signal});
+  clearTimeout(t);const d=JSON.parse(await r.text());if(d.error)throw Error(d.error);return d.vin;
+}
+let tw;
+async function local(c){
+  if(!window.Tesseract)await new Promise((a,b)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=a;s.onerror=b;document.head.appendChild(s);});
+  if(!tw){tw=await Tesseract.createWorker('eng');await tw.setParameters({tessedit_char_whitelist:'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',tessedit_pageseg_mode:'7'});}
+  return best((await tw.recognize(c)).data.text);
+}
+async function read(c,src){
+  inflight=true;lastReq=Date.now();needMove=true;setStatus('جاري القراءة...');
+  try{
+    if(S.mode==='local'&&src!=='photo'){
+      const v=await local(c);
+      if(v.length===17){if(valid(v)||(votes[v]=(votes[v]||0)+1)>=3)lock(v,valid(v)?'تم التحقق ✓':'قراءة محلية — راجع');else setStatus('بتأكد من القراءة...');}
+    }else{
+      const v=clean(await remote(c));
+      if(v.length===17)lock(v,valid(v)?'تم التحقق ✓':'راجع الأحرف (check digit)');else{setStatus('مفيش رقم واضح — قرّب وثبّت أو شغّل الفلاش');beep(false);}
     }
+  }catch(e){
+    try{setStatus('السكربت مش متاح ('+e.message+') — بقرأ محلياً...');const v=await local(c);if(v.length===17)lock(v,'قراءة محلية — راجع');else setStatus('فشلت القراءة — جرّب تاني');}
+    catch(_){setStatus('فشلت القراءة — اكتب الرقم يدوياً');}
+  }
+  inflight=false;
+}
+function lock(v,label){
+  scanning=false;votes={};$('vin').value=v;render();$('bar').style.width='100%';
+  const dup=H.some(h=>h.vin===v);
+  setStatus(label+(dup?' — مكررة!':' — راجع ثم أرسل'));beep(!dup);if(navigator.vibrate)navigator.vibrate(dup?[80,60,80]:80);
+  if(S.auto&&valid(v)&&!dup)send();
+}
+function rescan(){$('vin').value='';render();scanning=true;steady=0;needMove=true;votes={};$('bar').style.width='0';setStatus('جاهز — وجّه الكاميرا على رقم الهيكل');}
+$('photo').onchange=async function(){
+  const f=this.files[0];this.value='';if(!f)return;
+  try{const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);await read(c,'photo');}
+  catch(_){setStatus('تعذّر فتح الصورة');}
+};
 
-    function cleanVin(s) {
-      return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
-        .replace(/I/g, '1').replace(/[OQ]/g, '0').slice(0, 17);
-    }
+/* ---- الإرسال والسجل ---- */
+const post=r=>fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({vin:r.vin,ref:r.ref,token:SECRET,time:new Date(r.t).toISOString()})});
+function send(){
+  const v=$('vin').value;if(!v)return setStatus('صوّر الرقم أو اكتبه أولاً');
+  if(v.length!==17&&!confirm('الرقم '+v.length+' خانة فقط (مش 17). تبعته برضه؟'))return;
+  const r={vin:v,ref:$('ref').value.trim(),t:Date.now(),sent:false};H.push(r);
+  post(r).then(()=>{r.sent=true;save();ui();setStatus('تم الحفظ: '+v);}).catch(()=>{save();ui();setStatus('محفوظ محلياً — هيتبعت لما النت يرجع');});
+  if(!S.sticky)$('ref').value='';rescan();ui();
+}
+async function flush(){for(const r of H.filter(x=>!x.sent)){try{await post(r);r.sent=true;}catch(_){break;}}save();ui();}
+window.addEventListener('online',flush);
+const sameDay=t=>new Date(t).toDateString()===new Date().toDateString();
+function ui(){
+  const td=H.filter(h=>sameDay(h.t)),p=H.filter(h=>!h.sent).length;
+  $('cnt').textContent=td.length;$('pend').textContent=p?'• معلّق '+p:'';
+  $('list').innerHTML=td.slice(-10).reverse().map(h=>`<div class="li"><span>${h.sent?'✓':'⏳'} ${new Date(h.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span>${h.vin.slice(0,-6)}<b>${h.vin.slice(-6)}</b>${h.ref?' · '+h.ref.replace(/</g,'&lt;'):''}</span></div>`).join('')||'<div class="meta">لسه مفيش قراءات النهاردة</div>';
+}
+function exportCsv(){
+  const rows=['VIN,Ref,Time,Sent'].concat(H.map(h=>[h.vin,'"'+(h.ref||'').replace(/"/g,'""')+'"',new Date(h.t).toISOString(),h.sent?1:0].join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));a.download='vin_log_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+function clearH(){if(confirm('مسح كل السجل المحلي؟ (مش بيمسح الشيت)')){H=[];save();ui();render();}}
 
-    async function fileToJpeg(file) {
-      let src;
-      try { src = await createImageBitmap(file); }
-      catch (_) {
-        src = await new Promise((res, rej) => {
-          const i = new Image();
-          i.onload = () => res(i); i.onerror = rej;
-          i.src = URL.createObjectURL(file);
-        });
-      }
-      const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-      const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
-      const c = document.createElement('canvas');
-      c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.9);
-    }
-
-    function setBusy(b) {
-      capBtn.classList.toggle('disabled', b);
-      galBtn.classList.toggle('disabled', b);
-    }
-
-    async function processFile(file) {
-      if (!file) return;
-      setBusy(true);
-      let timer = null;
-      try {
-        statusEl.textContent = 'جاري تجهيز الصورة...';
-        const dataUrl = await fileToJpeg(file);
-        snap.src = dataUrl; snap.style.display = 'block';
-
-        let sec = 0;
-        statusEl.textContent = 'جاري القراءة... 0 ث';
-        timer = setInterval(() => { sec++; statusEl.textContent = 'جاري القراءة... ' + sec + ' ث'; }, 1000);
-
-        const ctrl = new AbortController();
-        const to = setTimeout(() => ctrl.abort(), 40000);
-        const resp = await fetch(WEB_APP_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'ocr', token: SECRET, image: dataUrl.split(',')[1] }),
-          signal: ctrl.signal
-        });
-        clearTimeout(to);
-        const txt = await resp.text();
-        let data;
-        try { data = JSON.parse(txt); }
-        catch (_) { throw new Error('رد غير متوقع من السكربت (تأكد من النشر "أي شخص" ونسخة جديدة)'); }
-        if (data.error) throw new Error(data.error);
-
-        const vin = cleanVin(data.vin);
-        vinInput.value = vin;
-        charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
-        if (vin.length === 17) {
-          const ok = isValidVinCheckDigit(vin);
-          modeBadge.textContent = ok ? 'تم التحقق ✓' : 'راجع الأحرف';
-          statusEl.textContent = ok ? 'قراءة مؤكدة — اضغط إرسال للشيت'
-            : 'تمت القراءة — check digit مش مطابق (طبيعي لسيارات غير أمريكية). راجع الرقم مع الصورة ثم أرسل';
-          if (navigator.vibrate) navigator.vibrate(80);
-        } else {
-          modeBadge.textContent = '—';
-          statusEl.textContent = 'مقدرتش أقرا الرقم كامل — قرّب وخلّي الفوكس حاد وجرّب تاني';
-        }
-      } catch (e) {
-        statusEl.textContent = (e.name === 'AbortError' ? 'السكربت مردّش خلال 40 ثانية' : 'فشلت القراءة: ' + (e.message || 'خطأ'));
-      } finally {
-        if (timer) clearInterval(timer);
-        setBusy(false);
-      }
-    }
-
-    ['camInput', 'galInput'].forEach(id => {
-      const el = document.getElementById(id);
-      el.addEventListener('change', function () {
-        const f = this.files && this.files[0];
-        this.value = '';
-        processFile(f);
-      });
-    });
-
-    async function pingServer() {
-      statusEl.textContent = 'بختبر الاتصال...';
-      try {
-        const r = await fetch(WEB_APP_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'ping', token: SECRET })
-        });
-        const d = JSON.parse(await r.text());
-        statusEl.textContent = d.ok ? 'الاتصال تمام ✓' : 'السكربت رد: ' + (d.error || 'غير معروف');
-      } catch (e) {
-        statusEl.textContent = 'الاتصال فشل — راجع النشر (Anyone) ونسخة جديدة. ' + (e.message || '');
-      }
-    }
-
-    function sendToSheet() {
-      const vin = vinInput.value.trim().toUpperCase();
-      const ref = refInput.value.trim();
-      if (!vin) { statusEl.textContent = 'صوّر الرقم أو اكتبه أولاً'; return; }
-      if (vin.length !== 17 && !confirm('الرقم ' + vin.length + ' خانة فقط (مش 17). تبعته برضه؟')) return;
-
-      sendBtn.disabled = true;
-      statusEl.textContent = 'جاري الحفظ في الشيت...';
-      fetch(WEB_APP_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ vin: vin, ref: ref, token: SECRET })
-      }).then(function () {
-        statusEl.textContent = 'تم الحفظ: ' + vin + ' — جاهز للسيارة التالية';
-        vinInput.value = ''; refInput.value = '';
-        charCount.textContent = 'الخانات: 0 / 17';
-        modeBadge.textContent = '—';
-        snap.style.display = 'none';
-        sendBtn.disabled = false;
-      }).catch(function () {
-        statusEl.textContent = 'فشل الإرسال — تأكد من الإنترنت';
-        sendBtn.disabled = false;
-      });
-    }
-  </script>
+ui();render();cam();flush();
+</script>
 </body>
 </html>
