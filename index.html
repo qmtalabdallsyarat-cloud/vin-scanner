@@ -74,7 +74,7 @@ input[type=text]{width:100%;padding:11px;margin:4px 0;font-size:16px;font-weight
 </div>
 
 <div class="card">
-  <div class="row"><button class="btn s" onclick="exportCsv()">تصدير CSV</button><button class="btn s" onclick="flush()">إعادة إرسال المعلّق</button><button class="btn s" onclick="loadInv(true)">تحديث المخزون</button><button class="btn s" onclick="clearH()">مسح السجل</button></div>
+  <div class="row"><button class="btn s" onclick="exportCsv()">تصدير CSV</button><button class="btn s" onclick="flush()">إعادة إرسال المعلّق</button><button class="btn s" onclick="loadInv(true)">تحديث المخزون</button><button class="btn s" onclick="diag()">🛠 تشخيص</button><button class="btn s" onclick="clearH()">مسح السجل</button></div>
   <div id="list"></div>
 </div>
 
@@ -114,6 +114,12 @@ function showMatch(v){const m=$('mt');m.style.color='#276749';m.innerHTML='';
   else if(r.type==='near'){m.style.color='#c05621';m.innerHTML='❓ مش مطابق — تقصد <u onclick="setV(\''+r.list[0].s+'\')">'+r.list[0].s+'</u> ؟'+(r.list.length>1?' (+'+(r.list.length-1)+')':'');}
   else{m.style.color='#c53030';m.textContent='❌ مش موجود في المخزون';}}
 async function loadInv(manual){try{const r=await fetch(URL_+'?action=list&token='+encodeURIComponent(SECRET)),d=JSON.parse(await r.text());if(d.error)throw Error(d.error);INV=d.items||[];try{localStorage.setItem('vs_inv',JSON.stringify(INV));}catch(_){}render();if(manual)setStatus('تم تحديث المخزون: '+INV.length+' سيارة');}catch(e){if(manual)setStatus('تعذّر تحديث المخزون: '+e.message);}}
+
+async function diag(){setStatus('تشخيص الاتصال...');
+  try{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping',token:SECRET})});
+    const t=await r.text();let d={};try{d=JSON.parse(t);}catch(_){}
+    setStatus(d.ok?'✓ السكربت متحدّث وشغّال':'⚠ السكربت مش بيفهم ping (غالباً doPost ما اتحدّثش) — رده: '+t.slice(0,150));
+  }catch(e){setStatus('✗ مفيش اتصال بالسكربت: '+e.message+' — راجع النشر (Anyone) والرابط');}}
 
 /* ---- صوت ---- */
 function beep(ok){if(!S.sound)return;try{const a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?880:300;g.gain.value=.15;o.start();o.stop(a.currentTime+(ok?.12:.3));}catch(_){}}
@@ -160,7 +166,7 @@ function manual(){if(!video.videoWidth)return setStatus('الكاميرا لسه
 async function remote(c){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
   const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ocr',token:SECRET,image:c.toDataURL('image/jpeg',.85).split(',')[1]}),signal:ctl.signal});
-  clearTimeout(t);const d=JSON.parse(await r.text());if(d.error)throw Error(d.error);return d.vin;
+  clearTimeout(t);const tx=await r.text();window.lastRaw=tx;const d=JSON.parse(tx);if(d.error)throw Error(d.error);return d.vin;
 }
 let tw;
 async function local(c){
@@ -178,7 +184,7 @@ async function read(c,src){
     }else{
       const raw=fix(await remote(c)),v=N===17?raw.slice(0,17):raw.slice(-N);
       if(v.length===N)lock(v,N===17?(valid(v)?'تم التحقق ✓':'راجع الأحرف (check digit)'):'تمت القراءة');
-      else{setStatus('قرأت: '+(raw||'—')+' ('+raw.length+' خانة) — قرّب وثبّت أو شغّل الفلاش');beep(false);}
+      else{setStatus('قرأت: '+(raw||'—')+' ('+raw.length+' خانة) — رد السكربت: '+String(window.lastRaw).slice(0,150));beep(false);}
     }
   }catch(e){
     try{setStatus('السكربت مش متاح ('+e.message+') — بقرأ محلياً...');const N=S.tail||17,raw=await local(c),v=N===17?best(raw):fix(raw).slice(-N);if(v.length===N)lock(v,'قراءة محلية — راجع');else setStatus('فشلت القراءة — جرّب تاني');}
