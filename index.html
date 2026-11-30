@@ -213,25 +213,32 @@
     let firstLog = true;
 
     vinInput.addEventListener('input', function () {
-      this.value = this.value.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 7);
+      this.value = this.value.replace(/[^0-9]/g, '').slice(0, 7);
       charCount.textContent = 'الخانات: ' + this.value.length + ' / 7';
     });
 
-    function normalizeTailCode(raw) {
+    function extractNumericTail(raw) {
       if (!raw) return '';
-      const cleaned = String(raw)
+      const mapped = String(raw)
         .toUpperCase()
-        .replace(/[OQ]/g, '0')
+        .replace(/[OQCD]/g, '0')
         .replace(/[IL]/g, '1')
-        .replace(/[^A-Z0-9]/g, '');
+        .replace(/Z/g, '2')
+        .replace(/E/g, '3')
+        .replace(/A/g, '4')
+        .replace(/S/g, '5')
+        .replace(/G/g, '6')
+        .replace(/T/g, '7')
+        .replace(/B/g, '8');
 
-      if (cleaned.length >= 17) {
-        return cleaned.slice(-7);
+      const digitsOnly = mapped.replace(/[^0-9]/g, '');
+      if (digitsOnly.length >= 7) {
+        return digitsOnly.slice(-7);
       }
-      if (cleaned.length > 7) {
-        return cleaned.slice(-7);
+      if (digitsOnly.length >= 6) {
+        return digitsOnly.slice(-6);
       }
-      return cleaned;
+      return digitsOnly;
     }
 
     function buildEnhancedCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
@@ -274,7 +281,7 @@
       }
       worker = await Tesseract.createWorker('eng');
       await worker.setParameters({
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+        tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
         tessedit_pageseg_mode: '7'
       });
       statusEl.textContent = 'جاهز — اضغط (التقاط وقراءة) أو اكتب الرقم مباشرة';
@@ -310,7 +317,7 @@
         try {
           const codes = await barcodeDetector.detect(canvas);
           for (const item of codes) {
-            const tail = normalizeTailCode(item.rawValue || '');
+            const tail = extractNumericTail(item.rawValue || '');
             if (tail.length >= 4) return tail;
           }
         } catch (_) {}
@@ -318,19 +325,19 @@
       const res = worker
         ? await worker.recognize(canvas)
         : await Tesseract.recognize(canvas, 'eng');
-      return normalizeTailCode(res.data.text || '');
+      return extractNumericTail(res.data.text || '');
     }
 
     async function captureAndRead() {
       if (!video.videoWidth) return;
       snapBtn.disabled = true;
-      statusEl.textContent = 'جاري التقاط وقراءة الرقم...';
+      statusEl.textContent = 'جاري التقاط وقراءة آخر أرقام الهيكل...';
       try {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
-        const cropW = Math.floor(vw * 0.90);
+        const cropW = Math.floor(vw * 0.52);
         const cropH = Math.floor(vh * 0.20);
-        const cropX = Math.floor((vw - cropW) / 2);
+        const cropX = Math.floor(vw * 0.44);
         const cropY = Math.floor((vh - cropH) / 2);
 
         const canvas = buildEnhancedCanvas(video, cropX, cropY, cropW, cropH, 1280, 240);
