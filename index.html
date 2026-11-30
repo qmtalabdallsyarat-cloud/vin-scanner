@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>جرد السيارات السريع (آخر 6-7 أرقام)</title>
+  <title>ماسح VIN السريع للجرد</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -15,7 +16,7 @@
       text-align: center;
     }
     .card {
-      max-width: 450px;
+      max-width: 440px;
       margin: 0 auto;
       background: #ffffff;
       border-radius: 12px;
@@ -23,19 +24,14 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }
     h2 {
-      margin: 0 0 6px;
+      margin: 0 0 10px;
       font-size: 18px;
       color: #243b53;
-    }
-    .sub-hint {
-      font-size: 12px;
-      color: #486581;
-      margin-bottom: 10px;
     }
     .scanner-wrap {
       position: relative;
       width: 100%;
-      height: 195px;
+      height: 235px;
       background: #102a43;
       border-radius: 10px;
       overflow: hidden;
@@ -57,8 +53,8 @@
       pointer-events: none;
     }
     .aim-box {
-      width: 92%;
-      height: 50px;
+      width: 94%;
+      height: 54px;
       border: 2px solid #2f855a;
       border-radius: 6px;
       background: transparent;
@@ -66,7 +62,7 @@
     }
     .aim-label {
       color: #ffffff;
-      font-size: 11px;
+      font-size: 12px;
       margin-top: 8px;
       background: rgba(16, 42, 67, 0.85);
       padding: 4px 10px;
@@ -83,16 +79,17 @@
     }
     input[type="text"] {
       width: 100%;
-      padding: 12px;
+      padding: 11px;
       margin-bottom: 8px;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: bold;
       border-radius: 8px;
       border: 1px solid #bcccdc;
       background: #f8fafc;
       color: #102a43;
       text-align: center;
-      letter-spacing: 2px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
     }
     .btn-row {
       display: flex;
@@ -109,31 +106,21 @@
       cursor: pointer;
       color: #ffffff;
     }
-    .btn-snap { background-color: #2f855a; }
+    .btn-live { background-color: #2f855a; }
+    .btn-live.active { background-color: #c53030; }
     .btn-send { background-color: #2b6cb0; }
-    .btn-clear {
-      background-color: #627d98;
-      flex: 0 0 auto;
-      padding: 12px 14px;
+    .btn-fallback {
+      width: 100%;
+      background-color: #486581;
+      font-size: 13px;
+      padding: 10px;
+      display: block;
+      border-radius: 8px;
+      color: #ffffff;
+      font-weight: bold;
+      cursor: pointer;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .log-box {
-      margin-top: 10px;
-      text-align: right;
-      background: #f8fafc;
-      border: 1px solid #d9e2ec;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      max-height: 120px;
-      overflow-y: auto;
-    }
-    .log-item {
-      padding: 4px 0;
-      border-bottom: 1px dashed #e2e8f0;
-      color: #1f2933;
-    }
-    .log-item:last-child { border-bottom: none; }
     #status {
       margin-top: 8px;
       font-size: 13px;
@@ -141,39 +128,44 @@
       min-height: 20px;
       word-break: break-word;
     }
+    .visually-hidden-file {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>جرد السيارات السريع (آخر 6 - 7 أرقام)</h2>
-    <div class="sub-hint">إدخال فوري + مسح باركود/QR + إرسال مباشر لشيت الجرد</div>
+    <h2>ماسح VIN السريع للجرد</h2>
 
     <div class="scanner-wrap">
       <video id="video" autoplay playsinline muted></video>
       <div class="aim-overlay">
         <div class="aim-box"></div>
-        <div class="aim-label">قراءة فورية للباركود/QR أو اكتب آخر 6–7 أرقام مباشرة</div>
+        <div class="aim-label">مرّر رقم الهيكل داخل المستطيل الأخضر</div>
       </div>
     </div>
 
     <div class="meta-row">
-      <span id="charCount">الخانات: 0 / 7</span>
-      <span id="sessionCount">المُرسَل في الجلسة: 0</span>
+      <span id="charCount">الخانات: 0 / 17</span>
+      <span id="modeBadge">الوضع: مسح سريع</span>
     </div>
 
-    <input type="text" id="vinInput" inputmode="numeric" placeholder="آخر 6 أو 7 أرقام (مثال: 3082937)" maxlength="7" autofocus>
-    <input type="text" id="refInput" placeholder="الموقع / المرجع (اختياري)">
+    <input type="text" id="vinInput" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
+    <input type="text" id="refInput" placeholder="الرقم المرجعي (اختياري)">
 
     <div class="btn-row">
-      <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للجرد</button>
-      <button type="button" class="btn btn-clear" onclick="clearVin()">مسح</button>
-      <button type="button" class="btn btn-snap" id="snapBtn" onclick="scanBarcodeOnce()">فحص باركود</button>
+      <button type="button" class="btn btn-live active" id="liveBtn" onclick="toggleLiveScan()">إيقاف المسح</button>
+      <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
     </div>
 
-    <div id="status">جاهز — اكتب آخر 6 أو 7 أرقام واضغط إرسال للجرد</div>
-    <div class="log-box" id="logBox">
-      <div class="log-item">سجل الجلسة سيظهر هنا فور الإرسال</div>
-    </div>
+    <label for="cameraInput" class="btn-fallback">تصوير سريع من الكاميرا (بديل فوري)</label>
+    <input type="file" id="cameraInput" class="visually-hidden-file" accept="image/*" capture="environment">
+
+    <div id="status">جاري تشغيل الكاميرا...</div>
   </div>
 
   <script>
@@ -182,126 +174,291 @@
     const vinInput = document.getElementById('vinInput');
     const refInput = document.getElementById('refInput');
     const statusEl = document.getElementById('status');
-    const snapBtn = document.getElementById('snapBtn');
+    const liveBtn = document.getElementById('liveBtn');
     const sendBtn = document.getElementById('sendBtn');
+    const cameraInput = document.getElementById('cameraInput');
     const charCount = document.getElementById('charCount');
-    const sessionCountEl = document.getElementById('sessionCount');
-    const logBox = document.getElementById('logBox');
+    const modeBadge = document.getElementById('modeBadge');
 
     const hasNativeBarcode = ('BarcodeDetector' in window);
     let barcodeDetector = null;
-    let sessionSent = 0;
-    let firstLog = true;
+    let worker = null;
+    let isScanning = true;
+    let isBusy = false;
+    let scanTimer = null;
 
     vinInput.addEventListener('input', function () {
-      this.value = this.value.replace(/[^0-9]/g, '').slice(0, 7);
-      charCount.textContent = 'الخانات: ' + this.value.length + ' / 7';
+      this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
+      charCount.textContent = 'الخانات: ' + this.value.length + ' / 17';
     });
 
-    vinInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        sendToSheet();
+    function isValidVinCheckDigit(vin) {
+      if (!vin || vin.length !== 17) return false;
+      const map = {
+        A:1, B:2, C:3, D:4, E:5, F:6, G:7, H:8,
+        J:1, K:2, L:3, M:4, N:5, P:7, R:9,
+        S:2, T:3, U:4, V:5, W:6, X:7, Y:8, Z:9,
+        '0':0, '1':1, '2':2, '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9
+      };
+      const weights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+      let sum = 0;
+      for (let i = 0; i < 17; i++) {
+        const val = map[vin[i]];
+        if (val === undefined) return false;
+        sum += val * weights[i];
       }
-    });
-
-    function clearVin() {
-      vinInput.value = '';
-      charCount.textContent = 'الخانات: 0 / 7';
-      vinInput.focus();
-      statusEl.textContent = 'تم مسح الخانة';
+      const rem = sum % 11;
+      const expected = rem === 10 ? 'X' : String(rem);
+      return vin[8] === expected;
     }
 
-    function extractTailDigits(raw) {
-      if (!raw) return '';
-      const digits = String(raw).replace(/[^0-9]/g, '');
-      if (digits.length >= 7) return digits.slice(-7);
-      if (digits.length >= 6) return digits.slice(-6);
-      return digits;
+    function extractBestVin(rawText) {
+      if (!rawText) return '';
+      let s = rawText.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
+      s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
+
+      const candidates = [];
+      for (let i = 0; i <= s.length - 17; i++) {
+        candidates.push(s.slice(i, i + 17));
+      }
+      if (s.length === 18) {
+        for (let i = 0; i < 17; i++) {
+          if (s[i] === s[i + 1]) {
+            candidates.unshift(s.slice(0, i) + s.slice(i + 1));
+          }
+        }
+      }
+      for (const c of candidates) {
+        if (isValidVinCheckDigit(c)) return c;
+      }
+      return candidates.length > 0 ? candidates[0] : s.slice(0, 17);
     }
 
-    async function initBarcode() {
-      if (!hasNativeBarcode) {
-        snapBtn.style.display = 'none';
-        statusEl.textContent = 'جاهز — اكتب آخر 6 أو 7 أرقام واضغط إرسال للجرد';
-        return;
+    function buildFastCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
+      const canvas = document.createElement('canvas');
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
+
+      const imgData = ctx.getImageData(0, 0, outW, outH);
+      const data = imgData.data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       }
+      const avg = sum / (data.length / 16);
+      const invert = avg < 110;
+
+      for (let i = 0; i < data.length; i += 4) {
+        let g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (invert) g = 255 - g;
+        const v = g > avg ? 255 : 0;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+      }
+      ctx.putImageData(new ImageData(data, outW, outH), 0, 0);
+      return canvas;
+    }
+
+    async function initEngines() {
+      if (hasNativeBarcode) {
+        try {
+          barcodeDetector = new BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code'] });
+        } catch (_) {
+          barcodeDetector = null;
+        }
+      }
+      worker = await Tesseract.createWorker('eng');
+      await worker.setParameters({
+        tessedit_char_whitelist: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',
+        tessedit_pageseg_mode: '7'
+      });
+      statusEl.textContent = 'جاهز — مرّر رقم الهيكل داخل المستطيل الأخضر';
+      startLoop();
+    }
+
+    async function startCamera() {
       try {
-        barcodeDetector = new BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code', 'ean_13'] });
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            focusMode: { ideal: 'continuous' }
+          },
           audio: false
         });
         video.srcObject = stream;
-        statusEl.textContent = 'جاهز — اكتب الرقم مباشرة أو اضغط فحص باركود';
-      } catch (_) {
-        snapBtn.style.display = 'none';
-        statusEl.textContent = 'جاهز — اكتب آخر 6 أو 7 أرقام واضغط إرسال للجرد';
+        const track = stream.getVideoTracks()[0];
+        if (track && track.applyConstraints) {
+          try {
+            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          } catch (_) {}
+        }
+        await initEngines();
+      } catch (err) {
+        statusEl.textContent = 'استخدم زر (تصوير سريع من الكاميرا) بالأسفل';
+        liveBtn.disabled = true;
       }
     }
 
-    async function scanBarcodeOnce() {
-      if (!barcodeDetector || !video.videoWidth) return;
-      snapBtn.disabled = true;
-      statusEl.textContent = 'جاري فحص الباركود...';
+    function startLoop() {
+      if (scanTimer) clearInterval(scanTimer);
+      scanTimer = setInterval(fastScanTick, 250);
+    }
+
+    function stopLoop() {
+      if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+      }
+    }
+
+    function toggleLiveScan() {
+      isScanning = !isScanning;
+      if (isScanning) {
+        liveBtn.textContent = 'إيقاف المسح';
+        liveBtn.classList.add('active');
+        modeBadge.textContent = 'الوضع: مسح سريع';
+        statusEl.textContent = 'مرّر رقم الهيكل داخل المستطيل الأخضر...';
+        startLoop();
+      } else {
+        stopLoop();
+        liveBtn.textContent = 'استئناف المسح';
+        liveBtn.classList.remove('active');
+        modeBadge.textContent = 'الوضع: متوقف';
+        statusEl.textContent = 'تم إيقاف المسح';
+      }
+    }
+
+    function lockVinResult(vin, sourceLabel) {
+      vinInput.value = vin;
+      charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+      isScanning = false;
+      stopLoop();
+      liveBtn.textContent = 'مسح سيارة جديدة';
+      liveBtn.classList.remove('active');
+      modeBadge.textContent = sourceLabel;
+      statusEl.textContent = 'تم الالتقاط — راجع ثم اضغط إرسال للشيت';
+      if (navigator.vibrate) navigator.vibrate(80);
+    }
+
+    async function fastScanTick() {
+      if (!isScanning || isBusy || !video.videoWidth) return;
+      isBusy = true;
       try {
-        const codes = await barcodeDetector.detect(video);
-        for (const item of codes) {
-          const tail = extractTailDigits(item.rawValue || '');
-          if (tail.length >= 4) {
-            vinInput.value = tail;
-            charCount.textContent = 'الخانات: ' + tail.length + ' / 7';
-            statusEl.textContent = 'تم التقاط الباركود: ' + tail + ' — اضغط إرسال للجرد';
-            return;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cropW = Math.floor(vw * 0.92);
+        const cropH = Math.floor(vh * 0.18);
+        const cropX = Math.floor((vw - cropW) / 2);
+        const cropY = Math.floor((vh - cropH) / 2);
+
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = 960;
+        rawCanvas.height = 180;
+        const rctx = rawCanvas.getContext('2d');
+        rctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, 960, 180);
+
+        if (barcodeDetector) {
+          try {
+            const codes = await barcodeDetector.detect(rawCanvas);
+            for (const item of codes) {
+              const vin = extractBestVin(item.rawValue || '');
+              if (vin.length === 17) {
+                lockVinResult(vin, 'باركود سريع ✓');
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (worker) {
+          const binCanvas = buildFastCanvas(video, cropX, cropY, cropW, cropH, 960, 180);
+          const res = await worker.recognize(binCanvas);
+          const vin = extractBestVin(res.data.text);
+          if (vin.length === 17) {
+            lockVinResult(vin, isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'تم الالتقاط ✓');
+          } else if (vin.length > 0) {
+            vinInput.value = vin;
+            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
           }
         }
-        statusEl.textContent = 'لم يُعثر على باركود واضح — اكتب الرقم مباشرة';
-      } catch (_) {
-        statusEl.textContent = 'اكتب الرقم مباشرة في الخانة';
-      } finally {
-        snapBtn.disabled = false;
+      } catch (_) {}
+      finally {
+        isBusy = false;
       }
     }
 
-    function appendSessionLog(text) {
-      if (firstLog) {
-        logBox.innerHTML = '';
-        firstLog = false;
-      }
-      const div = document.createElement('div');
-      div.className = 'log-item';
-      div.textContent = text;
-      logBox.prepend(div);
-    }
+    cameraInput.addEventListener('change', function () {
+      const file = this.files && this.files[0];
+      if (!file) return;
+      isScanning = false;
+      stopLoop();
+      liveBtn.textContent = 'استئناف المسح';
+      liveBtn.classList.remove('active');
+      statusEl.textContent = 'جاري قراءة الصورة...';
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = async function () {
+          const maxW = 1200;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const outW = Math.round(img.width * scale);
+          const outH = Math.round(img.height * scale);
+          const canvas = buildFastCanvas(img, 0, 0, img.width, img.height, outW, outH);
+          try {
+            const res = worker
+              ? await worker.recognize(canvas)
+              : await Tesseract.recognize(canvas, 'eng');
+            const vin = extractBestVin(res.data.text);
+            vinInput.value = vin;
+            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+            modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق ✓' : 'صورة سريعة';
+            statusEl.textContent = vin.length === 17
+              ? 'تمت القراءة — راجع الخانات ثم اضغط إرسال للشيت'
+              : 'تمت قراءة (' + vin.length + '/17) — عدّل أو أكمل ثم أرسل للشيت';
+          } catch (_) {
+            statusEl.textContent = 'تعذرت القراءة — اكتب الرقم يدوياً وأرسل للشيت';
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
 
     function sendToSheet() {
-      const code = vinInput.value.trim();
+      const vin = vinInput.value.trim().toUpperCase();
       const ref = refInput.value.trim();
 
-      if (!code) {
-        statusEl.textContent = 'اكتب آخر 6 أو 7 أرقام أولاً';
-        vinInput.focus();
+      if (!vin) {
+        statusEl.textContent = 'مرّر الكاميرا على رقم الهيكل أو اكتبه أولاً';
         return;
       }
 
       sendBtn.disabled = true;
-      statusEl.textContent = 'جاري الإرسال والمطابقة مع المخزون...';
+      statusEl.textContent = 'جاري الحفظ في الشيت...';
 
       fetch(WEB_APP_URL, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ vin: code, ref: ref })
+        body: JSON.stringify({ vin: vin, ref: ref })
       })
       .then(function () {
-        sessionSent += 1;
-        sessionCountEl.textContent = 'المُرسَل في الجلسة: ' + sessionSent;
-        statusEl.textContent = 'تم إرسال الرقم (' + code + ') للشيت — جاهز للسيارة التالية';
-        appendSessionLog('#' + sessionSent + ' | رقم: ' + code + (ref ? ' | ' + ref : ''));
+        statusEl.textContent = 'تم الحفظ: ' + vin + ' — جاهز للسيارة التالية';
         vinInput.value = '';
-        charCount.textContent = 'الخانات: 0 / 7';
+        charCount.textContent = 'الخانات: 0 / 17';
+        modeBadge.textContent = 'الوضع: مسح سريع';
         sendBtn.disabled = false;
-        vinInput.focus();
+        isScanning = true;
+        liveBtn.textContent = 'إيقاف المسح';
+        liveBtn.classList.add('active');
+        startLoop();
       })
       .catch(function () {
         statusEl.textContent = 'فشل الإرسال — تأكد من الإنترنت';
@@ -309,7 +466,7 @@
       });
     }
 
-    initBarcode();
+    startCamera();
   </script>
 </body>
 </html>
