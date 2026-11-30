@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح VIN الذكي للجرد (دقة 100%)</title>
+  <title>ماسح VIN للجرد (بدون مفتاح API)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -26,34 +27,6 @@
       margin: 0 0 10px;
       font-size: 18px;
       color: #243b53;
-    }
-    .api-box {
-      background: #f8fafc;
-      border: 1px solid #bcccdc;
-      border-radius: 8px;
-      padding: 8px;
-      margin-bottom: 10px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .api-box input {
-      flex: 1;
-      margin: 0;
-      padding: 8px;
-      font-size: 12px;
-      text-align: left;
-      direction: ltr;
-    }
-    .api-box button {
-      padding: 8px 12px;
-      background: #2f855a;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      font-size: 12px;
-      cursor: pointer;
     }
     .scanner-wrap {
       position: relative;
@@ -81,11 +54,11 @@
     }
     .aim-box {
       width: 92%;
-      height: 58px;
+      height: 52px;
       border: 2px solid #2f855a;
       border-radius: 6px;
       background: transparent;
-      box-shadow: 0 0 0 9999px rgba(16, 42, 67, 0.52);
+      box-shadow: 0 0 0 9999px rgba(16, 42, 67, 0.55);
     }
     .aim-label {
       color: #ffffff;
@@ -104,7 +77,7 @@
       margin-bottom: 6px;
       padding: 0 2px;
     }
-    input[type="text"], input[type="password"] {
+    input[type="text"] {
       width: 100%;
       padding: 11px;
       margin-bottom: 8px;
@@ -117,11 +90,6 @@
       text-align: center;
       letter-spacing: 1px;
       text-transform: uppercase;
-    }
-    input[type="password"] {
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: normal;
     }
     .btn-row {
       display: flex;
@@ -171,18 +139,13 @@
 </head>
 <body>
   <div class="card">
-    <h2>ماسح VIN الذكي للجرد</h2>
-
-    <div class="api-box">
-      <input type="password" id="apiKeyInput" placeholder="ألصق مفتاح Gemini API Key (AIzaSy...)">
-      <button type="button" onclick="saveApiKey()">حفظ</button>
-    </div>
+    <h2>ماسح VIN للجرد (بدون مفتاح API)</h2>
 
     <div class="scanner-wrap">
       <video id="video" autoplay playsinline muted></video>
       <div class="aim-overlay">
         <div class="aim-box"></div>
-        <div class="aim-label">وجّه رقم الهيكل داخل المستطيل الأخضر وثبّت ثانية</div>
+        <div class="aim-label">ضع رقم الهيكل فقط داخل المستطيل الأخضر</div>
       </div>
     </div>
 
@@ -199,10 +162,10 @@
       <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
     </div>
 
-    <label for="cameraInput" class="btn-fallback">التقاط صورة عالية الدقة (بديل)</label>
+    <label for="cameraInput" class="btn-fallback">تصوير عالي الدقة من كاميرا الهاتف (بديل)</label>
     <input type="file" id="cameraInput" class="visually-hidden-file" accept="image/*" capture="environment">
 
-    <div id="status">جاري تشغيل الكاميرا...</div>
+    <div id="status">جاري تشغيل الكاميرا ومحرك القراءة المحلي...</div>
   </div>
 
   <script>
@@ -216,122 +179,18 @@
     const cameraInput = document.getElementById('cameraInput');
     const charCount = document.getElementById('charCount');
     const modeBadge = document.getElementById('modeBadge');
-    const apiKeyInput = document.getElementById('apiKeyInput');
 
+    let worker = null;
     let isScanning = true;
     let isBusy = false;
     let scanTimer = null;
-    let lastFrameSig = null;
-
-    const savedKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('GEMINI_VIN_API_KEY') || '';
-    if (savedKey) {
-      apiKeyInput.value = savedKey;
-    }
-
-    function getApiKey() {
-      return (apiKeyInput.value || localStorage.getItem('gemini_api_key') || localStorage.getItem('GEMINI_VIN_API_KEY') || '').trim();
-    }
-
-    function saveApiKey() {
-      const key = apiKeyInput.value.trim();
-      if (!key) {
-        statusEl.textContent = 'أدخل مفتاح Gemini API Key أولاً';
-        return;
-      }
-      localStorage.setItem('gemini_api_key', key);
-      localStorage.setItem('GEMINI_VIN_API_KEY', key);
-      lastFrameSig = null;
-      statusEl.textContent = 'تم حفظ المفتاح — وجّه الكاميرا على رقم الهيكل';
-      if (!isScanning) toggleLiveScan();
-    }
+    let candidateHits = {};
 
     vinInput.addEventListener('input', function () {
       this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
       charCount.textContent = 'الخانات: ' + this.value.length + ' / 17';
     });
 
-    async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: { ideal: 'continuous' }
-          },
-          audio: false
-        });
-        video.srcObject = stream;
-        const track = stream.getVideoTracks()[0];
-        if (track && track.applyConstraints) {
-          try {
-            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-          } catch (_) {}
-        }
-        statusEl.textContent = getApiKey()
-          ? 'جاهز — وجّه رقم الهيكل داخل المستطيل وثبّت ثانية'
-          : 'ألصق مفتاح Gemini API Key بالأعلى واضغط حفظ';
-        startLoop();
-      } catch (err) {
-        statusEl.textContent = 'الكاميرا المباشرة غير متاحة — استخدم التقاط صورة بالأسفل';
-        liveBtn.disabled = true;
-      }
-    }
-
-    function startLoop() {
-      if (scanTimer) clearInterval(scanTimer);
-      scanTimer = setInterval(checkStabilityAndScan, 700);
-    }
-
-    function stopLoop() {
-      if (scanTimer) {
-        clearInterval(scanTimer);
-        scanTimer = null;
-      }
-    }
-
-    function toggleLiveScan() {
-      isScanning = !isScanning;
-      if (isScanning) {
-        lastFrameSig = null;
-        liveBtn.textContent = 'إيقاف المسح';
-        liveBtn.classList.add('active');
-        modeBadge.textContent = 'الوضع: سكان لايف';
-        statusEl.textContent = 'وجّه رقم الهيكل داخل المستطيل وثبّت ثانية...';
-        startLoop();
-      } else {
-        stopLoop();
-        liveBtn.textContent = 'استئناف المسح';
-        liveBtn.classList.remove('active');
-        modeBadge.textContent = 'الوضع: متوقف';
-        statusEl.textContent = 'تم إيقاف المسح';
-      }
-    }
-
-    function computeFrameSignature(canvas) {
-      const tiny = document.createElement('canvas');
-      tiny.width = 32;
-      tiny.height = 10;
-      const tctx = tiny.getContext('2d');
-      tctx.drawImage(canvas, 0, 0, 32, 10);
-      const data = tctx.getImageData(0, 0, 32, 10).data;
-      const sig = new Uint8Array(320);
-      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-        sig[j] = (data[i] + data[i + 1] + data[i + 2]) / 3;
-      }
-      return sig;
-    }
-
-    function frameDifference(sigA, sigB) {
-      if (!sigA || !sigB || sigA.length !== sigB.length) return 999;
-      let diff = 0;
-      for (let i = 0; i < sigA.length; i++) {
-        diff += Math.abs(sigA[i] - sigB[i]);
-      }
-      return diff / sigA.length;
-    }
-
-    // التحقق من خانة التدقيق القياسية ISO 3779 (الخانة رقم 9 في أرقام الهياكل)
     function isValidVinCheckDigit(vin) {
       if (!vin || vin.length !== 17) return false;
       const map = {
@@ -352,10 +211,9 @@
       return vin[8] === expected;
     }
 
-    // تصحيح تلقائي ذكي إذا حدث تكرار حرف زائد (مثل KK أو XX) وأسقط آخر خانة
-    function smartFixVin(raw) {
-      if (!raw) return '';
-      let s = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    function extractBestVin(rawText) {
+      if (!rawText) return '';
+      let s = rawText.toUpperCase().replace(/[^A-Z0-9]/g, '');
       s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
       s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
 
@@ -363,7 +221,6 @@
       for (let i = 0; i <= s.length - 17; i++) {
         candidates.push(s.slice(i, i + 17));
       }
-
       if (s.length === 18) {
         for (let i = 0; i < 17; i++) {
           if (s[i] === s[i + 1]) {
@@ -371,103 +228,148 @@
           }
         }
       }
-
       for (const c of candidates) {
         if (isValidVinCheckDigit(c)) return c;
       }
-
-      return candidates.length > 0 ? candidates[0] : '';
+      return candidates.length > 0 ? candidates[0] : s.slice(0, 17);
     }
 
-    async function extractVinWithGemini(base64Jpeg) {
-      const apiKey = getApiKey();
-      if (!apiKey) return '';
-
-      const promptText = 'أنت نظام OCR فائق الدقة متخصص في استخراج رقم الهيكل (VIN) المكون من 17 خانة من البطاقة الجمركية أو استمارة المركبة. اقرأ كل حرف ورقم بعناية فائقة (انتبه للفرق بين K و X ولا تكرر أي حرف مرتين إلا إذا كان مكرراً فعلاً في الصورة، وتأكد من قراءة آخر رقم في اليمين). أرجع النتيجة كـ JSON فقط بالصيغة: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً أرجع {"رقم_الهيكل":""}.';
-
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: promptText },
-              { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
-            ]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0
-          }
-        })
-      });
-
-      const resData = await resp.json();
-      if (!resp.ok) {
-        const msg = (resData && resData.error && resData.error.message) || 'API Error';
-        throw new Error(msg);
-      }
-
-      const text = resData.candidates[0].content.parts[0].text;
-      const parsed = JSON.parse(text);
-      return smartFixVin(parsed['رقم_الهيكل'] || '');
-    }
-
-    async function checkStabilityAndScan() {
-      const apiKey = getApiKey();
-      if (!apiKey || !isScanning || isBusy || !video.videoWidth) return;
-
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      const cropW = vw;
-      const cropH = Math.floor(vh * 0.55);
-      const cropX = 0;
-      const cropY = Math.floor((vh - cropH) / 2);
-
+    function buildProcessedCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
       const canvas = document.createElement('canvas');
-      canvas.width = Math.min(1600, cropW);
-      canvas.height = Math.round(canvas.width * (cropH / cropW));
+      canvas.width = outW;
+      canvas.height = outH;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
 
-      const currentSig = computeFrameSignature(canvas);
-      const diff = frameDifference(lastFrameSig, currentSig);
-      lastFrameSig = currentSig;
-
-      if (diff > 6.5) {
-        statusEl.textContent = 'ثبّت الكاميرا على رقم الهيكل...';
-        return;
+      const imgData = ctx.getImageData(0, 0, outW, outH);
+      const data = imgData.data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       }
+      const avg = sum / (data.length / 4);
+      const invert = avg < 110;
 
-      isBusy = true;
-      statusEl.textContent = 'جاري استخراج رقم الهيكل...';
+      for (let i = 0; i < data.length; i += 4) {
+        let g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (invert) g = 255 - g;
+        const v = Math.max(0, Math.min(255, (g - avg) * 1.8 + 135));
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+      }
+      ctx.putImageData(new ImageData(data, outW, outH), 0, 0);
+      return canvas;
+    }
 
+    async function initWorker() {
+      worker = await Tesseract.createWorker('eng');
+      await worker.setParameters({
+        tessedit_char_whitelist: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',
+        tessedit_pageseg_mode: '7'
+      });
+      statusEl.textContent = 'جاهز — وجّه رقم الهيكل داخل المستطيل الأخضر';
+      startLoop();
+    }
+
+    async function startCamera() {
       try {
-        const base64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
-        const vin = await extractVinWithGemini(base64);
-
-        if (vin && vin.length === 17) {
-          vinInput.value = vin;
-          charCount.textContent = 'الخانات: 17 / 17';
-          isScanning = false;
-          stopLoop();
-          liveBtn.textContent = 'مسح سيارة جديدة';
-          liveBtn.classList.remove('active');
-          modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق 100% ✓' : 'تم الالتقاط ✓';
-          statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
-          if (navigator.vibrate) navigator.vibrate(100);
-        } else {
-          statusEl.textContent = 'وجّه رقم الهيكل بوضوح داخل المستطيل الأخضر...';
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            focusMode: { ideal: 'continuous' }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        const track = stream.getVideoTracks()[0];
+        if (track && track.applyConstraints) {
+          try {
+            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          } catch (_) {}
         }
+        await initWorker();
       } catch (err) {
-        isScanning = false;
+        statusEl.textContent = 'استخدم زر (تصوير عالي الدقة) بالأسفل';
+        liveBtn.disabled = true;
+      }
+    }
+
+    function startLoop() {
+      if (scanTimer) clearInterval(scanTimer);
+      scanTimer = setInterval(liveScanTick, 650);
+    }
+
+    function stopLoop() {
+      if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+      }
+    }
+
+    function toggleLiveScan() {
+      isScanning = !isScanning;
+      if (isScanning) {
+        candidateHits = {};
+        liveBtn.textContent = 'إيقاف المسح';
+        liveBtn.classList.add('active');
+        modeBadge.textContent = 'الوضع: سكان لايف';
+        statusEl.textContent = 'وجّه رقم الهيكل داخل المستطيل الأخضر...';
+        startLoop();
+      } else {
         stopLoop();
         liveBtn.textContent = 'استئناف المسح';
         liveBtn.classList.remove('active');
-        modeBadge.textContent = 'متوقف';
-        statusEl.textContent = 'تنبيه: ' + err.message;
-      } finally {
+        modeBadge.textContent = 'الوضع: متوقف';
+        statusEl.textContent = 'تم إيقاف المسح';
+      }
+    }
+
+    async function liveScanTick() {
+      if (!worker || !isScanning || isBusy || !video.videoWidth) return;
+      isBusy = true;
+      try {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cropW = Math.floor(vw * 0.90);
+        const cropH = Math.floor(vh * 0.17);
+        const cropX = Math.floor((vw - cropW) / 2);
+        const cropY = Math.floor((vh - cropH) / 2);
+
+        const canvas = buildProcessedCanvas(video, cropX, cropY, cropW, cropH, 1280, 230);
+        const res = await worker.recognize(canvas);
+        const vin = extractBestVin(res.data.text);
+
+        if (vin && vin.length === 17) {
+          const validISO = isValidVinCheckDigit(vin);
+          candidateHits[vin] = (candidateHits[vin] || 0) + 1;
+
+          if (validISO || candidateHits[vin] >= 2) {
+            vinInput.value = vin;
+            charCount.textContent = 'الخانات: 17 / 17';
+            isScanning = false;
+            stopLoop();
+            liveBtn.textContent = 'مسح سيارة جديدة';
+            liveBtn.classList.remove('active');
+            modeBadge.textContent = validISO ? 'تم التحقق 100% ✓' : 'تم الالتقاط ✓';
+            statusEl.textContent = 'تم التقاط الرقم — اضغط إرسال للشيت';
+            if (navigator.vibrate) navigator.vibrate(100);
+          } else {
+            vinInput.value = vin;
+            charCount.textContent = 'الخانات: 17 / 17';
+            statusEl.textContent = 'جاري تأكيد القراءة... ثبّت الكاميرا لحظة';
+          }
+        } else if (vin && vin.length > 0) {
+          vinInput.value = vin;
+          charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+          statusEl.textContent = 'قرّب الكاميرا قليلاً لإكمال الـ 17 خانة...';
+        }
+      } catch (_) {}
+      finally {
         isBusy = false;
       }
     }
@@ -475,37 +377,34 @@
     cameraInput.addEventListener('change', function () {
       const file = this.files && this.files[0];
       if (!file) return;
-      if (!getApiKey()) {
-        statusEl.textContent = 'أدخل مفتاح Gemini API Key بالأعلى أولاً';
-        return;
-      }
+      isScanning = false;
+      stopLoop();
+      liveBtn.textContent = 'استئناف المسح';
+      liveBtn.classList.remove('active');
+      statusEl.textContent = 'جاري قراءة الصورة عالية الدقة...';
 
-      statusEl.textContent = 'جاري استخراج الرقم من الصورة...';
       const reader = new FileReader();
       reader.onload = function (e) {
         const img = new Image();
         img.onload = async function () {
           const maxW = 1600;
           const scale = img.width > maxW ? maxW / img.width : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
+          const outW = Math.round(img.width * scale);
+          const outH = Math.round(img.height * scale);
+          const canvas = buildProcessedCanvas(img, 0, 0, img.width, img.height, outW, outH);
           try {
-            const base64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
-            const vin = await extractVinWithGemini(base64);
-            if (vin) {
-              vinInput.value = vin;
-              charCount.textContent = 'الخانات: 17 / 17';
-              modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق 100% ✓' : 'تم الالتقاط ✓';
-              statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
-            } else {
-              statusEl.textContent = 'لم يتم العثور على رقم هيكل واضح في الصورة';
-            }
-          } catch (err) {
-            statusEl.textContent = 'خطأ: ' + err.message;
+            const res = worker
+              ? await worker.recognize(canvas)
+              : await Tesseract.recognize(canvas, 'eng');
+            const vin = extractBestVin(res.data.text);
+            vinInput.value = vin;
+            charCount.textContent = 'الخانات: ' + vin.length + ' / 17';
+            modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق 100% ✓' : 'صورة عالية الدقة';
+            statusEl.textContent = vin.length === 17
+              ? 'تمت القراءة — راجع الخانات ثم اضغط إرسال للشيت'
+              : 'تمت قراءة (' + vin.length + '/17) — راجع أو عدّل ثم أرسل للشيت';
+          } catch (_) {
+            statusEl.textContent = 'تعذرت القراءة — اكتب الرقم يدوياً وأرسل للشيت';
           }
         };
         img.src = e.target.result;
@@ -536,7 +435,7 @@
         vinInput.value = '';
         charCount.textContent = 'الخانات: 0 / 17';
         modeBadge.textContent = 'الوضع: سكان لايف';
-        lastFrameSig = null;
+        candidateHits = {};
         sendBtn.disabled = false;
         isScanning = true;
         liveBtn.textContent = 'إيقاف المسح';
