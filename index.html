@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح رقم الهيكل الكامل (17 خانة)</title>
+  <title>ماسح رقم الهيكل الكامل (مقاوم للاهتزاز)</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -139,19 +139,19 @@
 </head>
 <body>
   <div class="card">
-    <h2>ماسح رقم الهيكل الكامل (17 خانة)</h2>
+    <h2>ماسح رقم الهيكل الكامل (مقاوم للاهتزاز)</h2>
 
     <div class="scanner-wrap">
       <video id="video" autoplay playsinline muted></video>
       <div class="aim-overlay">
         <div class="aim-box"></div>
-        <div class="aim-label">ضع كامل رقم الهيكل (17 خانة) داخل المستطيل الأخضر</div>
+        <div class="aim-label">وجّه رقم الهيكل داخل المستطيل — يلتقط أهدأ لقطة تلقائياً</div>
       </div>
     </div>
 
     <div class="meta-row">
       <span id="charCount">الخانات: 0 / 17</span>
-      <span id="modeBadge">الوضع: مسح كامل</span>
+      <span id="modeBadge">الوضع: ثبات ذكي</span>
     </div>
 
     <input type="text" id="vinInput" placeholder="رقم الهيكل الكامل (17 خانة)" maxlength="17">
@@ -162,10 +162,10 @@
       <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
     </div>
 
-    <label for="cameraInput" class="btn-fallback">تصوير عالي الدقة للهيكل الكامل</label>
+    <label for="cameraInput" class="btn-fallback">تصوير سريع من الكاميرا (أوضح لقطة)</label>
     <input type="file" id="cameraInput" class="visually-hidden-file" accept="image/*" capture="environment">
 
-    <div id="status">جاري تشغيل الكاميرا ومحرك القراءة...</div>
+    <div id="status">جاري تشغيل الكاميرا...</div>
   </div>
 
   <script>
@@ -186,7 +186,8 @@
     let isScanning = true;
     let isBusy = false;
     let scanTimer = null;
-    let candidateCounts = {};
+    let prevSig = null;
+    let candidateScores = {};
 
     vinInput.addEventListener('input', function () {
       this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
@@ -315,6 +316,41 @@
       return { vin: slices[0], verified: false };
     }
 
+    function getMotionAndSharpness(sourceEl, sx, sy, sw, sh) {
+      const probe = document.createElement('canvas');
+      probe.width = 64;
+      probe.height = 16;
+      const pctx = probe.getContext('2d');
+      pctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, 64, 16);
+      const data = pctx.getImageData(0, 0, 64, 16).data;
+      const gray = new Float32Array(64 * 16);
+
+      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+        gray[j] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+
+      let edgeSum = 0;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 63; x++) {
+          const idx = y * 64 + x;
+          edgeSum += Math.abs(gray[idx + 1] - gray[idx]);
+        }
+      }
+      const sharpness = edgeSum / (16 * 63);
+
+      let motion = 0;
+      if (prevSig && prevSig.length === gray.length) {
+        let diffSum = 0;
+        for (let i = 0; i < gray.length; i++) {
+          diffSum += Math.abs(gray[i] - prevSig[i]);
+        }
+        motion = diffSum / gray.length;
+      }
+      prevSig = gray;
+
+      return { motion, sharpness };
+    }
+
     function buildCrispCanvas(sourceEl, sx, sy, sw, sh, outW, outH) {
       const canvas = document.createElement('canvas');
       canvas.width = outW;
@@ -359,7 +395,7 @@
         tessedit_char_whitelist: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',
         tessedit_pageseg_mode: '7'
       });
-      statusEl.textContent = 'جاهز — وجّه كامل رقم الهيكل (17 خانة) داخل المستطيل الأخضر';
+      statusEl.textContent = 'جاهز — ثبّت اليد لحظة خفيفة لالتقاط أوضح لقطة';
       startLoop();
     }
 
@@ -383,14 +419,14 @@
         }
         await initEngines();
       } catch (err) {
-        statusEl.textContent = 'استخدم زر (تصوير عالي الدقة للهيكل الكامل) بالأسفل';
+        statusEl.textContent = 'استخدم زر (تصوير سريع من الكاميرا) بالأسفل';
         liveBtn.disabled = true;
       }
     }
 
     function startLoop() {
       if (scanTimer) clearInterval(scanTimer);
-      scanTimer = setInterval(scanFullVinTick, 400);
+      scanTimer = setInterval(stabilizedScanTick, 350);
     }
 
     function stopLoop() {
@@ -403,11 +439,12 @@
     function toggleLiveScan() {
       isScanning = !isScanning;
       if (isScanning) {
-        candidateCounts = {};
+        prevSig = null;
+        candidateScores = {};
         liveBtn.textContent = 'إيقاف المسح';
         liveBtn.classList.add('active');
-        modeBadge.textContent = 'الوضع: مسح كامل';
-        statusEl.textContent = 'وجّه كامل رقم الهيكل (17 خانة) داخل المستطيل الأخضر...';
+        modeBadge.textContent = 'الوضع: ثبات ذكي';
+        statusEl.textContent = 'وجّه رقم الهيكل وثبّت اليد لحظة خفيفة...';
         startLoop();
       } else {
         stopLoop();
@@ -432,7 +469,7 @@
       if (navigator.vibrate) navigator.vibrate(90);
     }
 
-    async function scanFullVinTick() {
+    async function stabilizedScanTick() {
       if (!isScanning || isBusy || !video.videoWidth) return;
       isBusy = true;
       try {
@@ -442,6 +479,16 @@
         const cropH = Math.floor(vh * 0.18);
         const cropX = Math.floor((vw - cropW) / 2);
         const cropY = Math.floor((vh - cropH) / 2);
+
+        const { motion, sharpness } = getMotionAndSharpness(video, cropX, cropY, cropW, cropH);
+
+        if (motion > 11.5 || sharpness < 10) {
+          modeBadge.textContent = 'تهدئة الاهتزاز...';
+          statusEl.textContent = 'خفّف حركة اليد قليلاً لالتقاط صورة غير مهتزة';
+          return;
+        }
+
+        modeBadge.textContent = 'التقاط هادئ ✓';
 
         if (barcodeDetector) {
           try {
@@ -466,18 +513,20 @@
           const extracted = extractFullVin(res.data.text);
 
           if (extracted.vin.length === 17) {
-            candidateCounts[extracted.vin] = (candidateCounts[extracted.vin] || 0) + 1;
-            if (extracted.verified || candidateCounts[extracted.vin] >= 2) {
+            const weight = extracted.verified ? 2 : (motion < 5.5 ? 1.5 : 1);
+            candidateScores[extracted.vin] = (candidateScores[extracted.vin] || 0) + weight;
+
+            if (extracted.verified || candidateScores[extracted.vin] >= 2) {
               lockFullVin(extracted.vin, extracted.verified);
             } else {
               vinInput.value = extracted.vin;
               charCount.textContent = 'الخانات: 17 / 17';
-              statusEl.textContent = 'جاري تأكيد جميع الخانات الـ 17...';
+              statusEl.textContent = 'تم التقاط 17 خانة — جاري تأكيد الثبات...';
             }
           } else if (extracted.vin.length > 0) {
             vinInput.value = extracted.vin;
             charCount.textContent = 'الخانات: ' + extracted.vin.length + ' / 17';
-            statusEl.textContent = 'تم التقاط ' + extracted.vin.length + ' من 17 خانة — قرّب أو ثبّت قليلاً';
+            statusEl.textContent = 'تم التقاط ' + extracted.vin.length + ' من 17 خانة — ثبّت قليلاً';
           }
         }
       } catch (_) {}
@@ -493,7 +542,7 @@
       stopLoop();
       liveBtn.textContent = 'استئناف المسح';
       liveBtn.classList.remove('active');
-      statusEl.textContent = 'جاري قراءة الصورة عالية الدقة للهيكل الكامل...';
+      statusEl.textContent = 'جاري قراءة الصورة عالية الدقة...';
 
       const reader = new FileReader();
       reader.onload = function (e) {
@@ -546,8 +595,9 @@
         statusEl.textContent = 'تم الحفظ: ' + vin + ' — جاهز للسيارة التالية';
         vinInput.value = '';
         charCount.textContent = 'الخانات: 0 / 17';
-        modeBadge.textContent = 'الوضع: مسح كامل';
-        candidateCounts = {};
+        modeBadge.textContent = 'الوضع: ثبات ذكي';
+        prevSig = null;
+        candidateScores = {};
         sendBtn.disabled = false;
         isScanning = true;
         liveBtn.textContent = 'إيقاف المسح';
