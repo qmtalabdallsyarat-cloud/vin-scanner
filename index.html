@@ -335,15 +335,25 @@
       if (!raw) return '';
       let s = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
       s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
-      const m = s.match(/[A-HJ-NPR-Z0-9]{17}/);
-      return m ? m[0] : '';
+      s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
+
+      // إذا زاد الطول عن 17 بسبب تكرار حرف مزدوج متجاور (مثل XX) نقلّص التكرار المزدوج أولاً
+      while (s.length > 17 && /([A-HJ-NPR-Z0-9])\1/.test(s)) {
+        s = s.replace(/([A-HJ-NPR-Z0-9])\1/, '$1');
+      }
+
+      if (s.length > 17) {
+        s = s.slice(s.length - 17);
+      }
+
+      return /^[A-HJ-NPR-Z0-9]{17}$/.test(s) ? s : '';
     }
 
     async function extractVinWithGemini(base64Jpeg) {
       const apiKey = getApiKey();
       if (!apiKey) return '';
 
-      const promptText = 'أنت نظام OCR متخصص في قراءة رقم الهيكل (VIN) من صور السيارات والملصقات. استخرج رقم الهيكل المكون من 17 خانة بدقة تامة وأرجعه كـ JSON فقط بالصيغة التالية: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً ومكتملاً 17 خانة أرجع {"رقم_الهيكل":""}.';
+      const promptText = 'أنت نظام OCR متخصص في قراءة رقم الهيكل (VIN) من صور السيارات والملصقات. استخرج رقم الهيكل المكون من 17 خانة بالضبط (بدون أي تكرار خاطئ للحروف وبدون اقتطاع آخر رقم) وأرجعه كـ JSON فقط بالصيغة التالية: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً ومكتملاً 17 خانة أرجع {"رقم_الهيكل":""}.';
 
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
       const resp = await fetch(url, {
@@ -380,14 +390,14 @@
 
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      const cropW = Math.floor(vw * 0.94);
-      const cropH = Math.floor(vh * 0.28);
+      const cropW = Math.floor(vw * 0.98);
+      const cropH = Math.floor(vh * 0.34);
       const cropX = Math.floor((vw - cropW) / 2);
       const cropY = Math.floor((vh - cropH) / 2);
 
       const canvas = document.createElement('canvas');
-      canvas.width = Math.min(1280, cropW);
-      canvas.height = Math.min(360, cropH);
+      canvas.width = Math.min(1360, cropW);
+      canvas.height = Math.min(420, cropH);
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
@@ -404,7 +414,7 @@
       statusEl.textContent = 'جاري استخراج رقم الهيكل...';
 
       try {
-        const base64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+        const base64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
         const vin = await extractVinWithGemini(base64);
 
         if (vin && vin.length === 17) {
@@ -454,7 +464,7 @@
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
           try {
-            const base64 = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+            const base64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
             const vin = await extractVinWithGemini(base64);
             if (vin) {
               vinInput.value = vin;
