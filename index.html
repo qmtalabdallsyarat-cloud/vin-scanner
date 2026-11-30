@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح VIN الذكي للجرد</title>
+  <title>ماسح VIN الذكي للجرد (لايف)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -173,8 +173,8 @@
   <div class="card">
     <h2>ماسح VIN الذكي للجرد</h2>
 
-    <div class="api-box" id="apiBox">
-      <input type="password" id="apiKeyInput" placeholder="ألصق مفتاح Gemini API Key هنا مرة واحدة">
+    <div class="api-box">
+      <input type="password" id="apiKeyInput" placeholder="ألصق مفتاح Gemini API Key (AIzaSy...)">
       <button type="button" onclick="saveApiKey()">حفظ</button>
     </div>
 
@@ -182,24 +182,24 @@
       <video id="video" autoplay playsinline muted></video>
       <div class="aim-overlay">
         <div class="aim-box"></div>
-        <div class="aim-label">وجّه الرقم داخل المستطيل أو اضغط التقاط صورة عالية الدقة</div>
+        <div class="aim-label">وجّه رقم الهيكل داخل المستطيل الأخضر وثبّت ثانية</div>
       </div>
     </div>
 
     <div class="meta-row">
       <span id="charCount">الخانات: 0 / 17</span>
-      <span id="modeBadge">الوضع: جاهز</span>
+      <span id="modeBadge">الوضع: سكان لايف</span>
     </div>
 
     <input type="text" id="vinInput" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
     <input type="text" id="refInput" placeholder="الرقم المرجعي (اختياري)">
 
     <div class="btn-row">
-      <button type="button" class="btn btn-live" id="liveBtn" onclick="toggleLiveScan()">تشغيل المسح التلقائي</button>
+      <button type="button" class="btn btn-live active" id="liveBtn" onclick="toggleLiveScan()">إيقاف المسح</button>
       <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
     </div>
 
-    <label for="cameraInput" class="btn-fallback">التقاط صورة عالية الدقة (موصى به)</label>
+    <label for="cameraInput" class="btn-fallback">التقاط صورة عالية الدقة (بديل)</label>
     <input type="file" id="cameraInput" class="visually-hidden-file" accept="image/*" capture="environment">
 
     <div id="status">جاري تشغيل الكاميرا...</div>
@@ -218,14 +218,18 @@
     const modeBadge = document.getElementById('modeBadge');
     const apiKeyInput = document.getElementById('apiKeyInput');
 
-    // المسح التلقائي متوقف افتراضياً لتوفير الحصة وتجنب الأخطاء المتكررة؛ يعمل عند الضغط أو بالتقاط الصورة
-    let isScanning = false;
+    let isScanning = true;
     let isBusy = false;
     let scanTimer = null;
+    let lastFrameSig = null;
 
-    const savedKey = localStorage.getItem('GEMINI_VIN_API_KEY') || '';
+    const savedKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('GEMINI_VIN_API_KEY') || '';
     if (savedKey) {
       apiKeyInput.value = savedKey;
+    }
+
+    function getApiKey() {
+      return (apiKeyInput.value || localStorage.getItem('gemini_api_key') || localStorage.getItem('GEMINI_VIN_API_KEY') || '').trim();
     }
 
     function saveApiKey() {
@@ -234,8 +238,11 @@
         statusEl.textContent = 'أدخل مفتاح Gemini API Key أولاً';
         return;
       }
+      localStorage.setItem('gemini_api_key', key);
       localStorage.setItem('GEMINI_VIN_API_KEY', key);
-      statusEl.textContent = 'تم حفظ المفتاح — استخدم التقاط صورة عالية الدقة أو شغل المسح التلقائي';
+      lastFrameSig = null;
+      statusEl.textContent = 'تم حفظ المفتاح — وجّه الكاميرا على رقم الهيكل';
+      if (!isScanning) toggleLiveScan();
     }
 
     vinInput.addEventListener('input', function () {
@@ -261,18 +268,19 @@
             await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
           } catch (_) {}
         }
-        statusEl.textContent = savedKey
-          ? 'جاهز — اضغط (التقاط صورة عالية الدقة) لقراءة فورية بدون استهلاك الحصة'
-          : 'ألصق مفتاح Gemini API Key بالأعلى واضغط حفظ للبدء';
+        statusEl.textContent = getApiKey()
+          ? 'جاهز — وجّه رقم الهيكل داخل المستطيل وثبّت ثانية'
+          : 'ألصق مفتاح Gemini API Key بالأعلى واضغط حفظ';
+        startLoop();
       } catch (err) {
-        statusEl.textContent = 'الكاميرا المباشرة غير متاحة — استخدم التقاط الصورة بالأسفل';
+        statusEl.textContent = 'الكاميرا المباشرة غير متاحة — استخدم التقاط صورة بالأسفل';
         liveBtn.disabled = true;
       }
     }
 
     function startLoop() {
       if (scanTimer) clearInterval(scanTimer);
-      scanTimer = setInterval(captureAndReadWithGemini, 4000);
+      scanTimer = setInterval(checkStabilityAndScan, 700);
     }
 
     function stopLoop() {
@@ -285,18 +293,42 @@
     function toggleLiveScan() {
       isScanning = !isScanning;
       if (isScanning) {
-        liveBtn.textContent = 'إيقاف المسح التلقائي';
+        lastFrameSig = null;
+        liveBtn.textContent = 'إيقاف المسح';
         liveBtn.classList.add('active');
-        modeBadge.textContent = 'الوضع: مسح تلقائي';
-        statusEl.textContent = 'المسح التلقائي يعمل كل 4 ثوانٍ...';
+        modeBadge.textContent = 'الوضع: سكان لايف';
+        statusEl.textContent = 'وجّه رقم الهيكل داخل المستطيل وثبّت ثانية...';
         startLoop();
       } else {
         stopLoop();
-        liveBtn.textContent = 'تشغيل المسح التلقائي';
+        liveBtn.textContent = 'استئناف المسح';
         liveBtn.classList.remove('active');
         modeBadge.textContent = 'الوضع: متوقف';
-        statusEl.textContent = 'تم إيقاف المسح التلقائي لتوفير الحصة';
+        statusEl.textContent = 'تم إيقاف المسح';
       }
+    }
+
+    function computeFrameSignature(canvas) {
+      const tiny = document.createElement('canvas');
+      tiny.width = 32;
+      tiny.height = 10;
+      const tctx = tiny.getContext('2d');
+      tctx.drawImage(canvas, 0, 0, 32, 10);
+      const data = tctx.getImageData(0, 0, 32, 10).data;
+      const sig = new Uint8Array(320);
+      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+        sig[j] = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      }
+      return sig;
+    }
+
+    function frameDifference(sigA, sigB) {
+      if (!sigA || !sigB || sigA.length !== sigB.length) return 999;
+      let diff = 0;
+      for (let i = 0; i < sigA.length; i++) {
+        diff += Math.abs(sigA[i] - sigB[i]);
+      }
+      return diff / sigA.length;
     }
 
     function sanitizeVin(raw) {
@@ -307,114 +339,108 @@
       return m ? m[0] : '';
     }
 
-    async function askGeminiVision(base64Jpeg) {
-      const apiKey = (localStorage.getItem('GEMINI_VIN_API_KEY') || apiKeyInput.value).trim();
+    async function extractVinWithGemini(base64Jpeg) {
+      const apiKey = getApiKey();
       if (!apiKey) return '';
 
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-      const body = {
-        contents: [{
-          parts: [
-            {
-              text: 'Read the 17-character Vehicle Identification Number (VIN) shown inside this image. Output ONLY the exact 17 alphanumeric characters in uppercase with no spaces or explanation. If no clear 17-character VIN is visible, output NONE.'
-            },
-            {
-              inline_data: {
-                mime_type: 'image/jpeg',
-                data: base64Jpeg
-              }
-            }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: 32
-        }
-      };
+      const promptText = 'أنت نظام OCR متخصص في قراءة رقم الهيكل (VIN) من صور السيارات والملصقات. استخرج رقم الهيكل المكون من 17 خانة بدقة تامة وأرجعه كـ JSON فقط بالصيغة التالية: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً ومكتملاً 17 خانة أرجع {"رقم_الهيكل":""}.';
 
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
       const resp = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: promptText },
+              { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0
+          }
+        })
       });
 
+      const resData = await resp.json();
       if (!resp.ok) {
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error((errData.error && errData.error.message) || 'API Error');
+        const msg = (resData && resData.error && resData.error.message) || 'API Error';
+        throw new Error(msg);
       }
 
-      const data = await resp.json();
-      const txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-        ? data.candidates[0].content.parts.map(p => p.text || '').join('')
-        : '';
-
-      if (txt.trim().toUpperCase().includes('NONE')) return '';
-      return sanitizeVin(txt);
+      const text = resData.candidates[0].content.parts[0].text;
+      const parsed = JSON.parse(text);
+      return sanitizeVin(parsed['رقم_الهيكل'] || '');
     }
 
-    async function captureAndReadWithGemini() {
-      const apiKey = (localStorage.getItem('GEMINI_VIN_API_KEY') || apiKeyInput.value).trim();
+    async function checkStabilityAndScan() {
+      const apiKey = getApiKey();
       if (!apiKey || !isScanning || isBusy || !video.videoWidth) return;
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const cropW = Math.floor(vw * 0.94);
+      const cropH = Math.floor(vh * 0.28);
+      const cropX = Math.floor((vw - cropW) / 2);
+      const cropY = Math.floor((vh - cropH) / 2);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(1280, cropW);
+      canvas.height = Math.min(360, cropH);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+      const currentSig = computeFrameSignature(canvas);
+      const diff = frameDifference(lastFrameSig, currentSig);
+      lastFrameSig = currentSig;
+
+      if (diff > 6.5) {
+        statusEl.textContent = 'ثبّت الكاميرا على رقم الهيكل...';
+        return;
+      }
+
       isBusy = true;
+      statusEl.textContent = 'جاري استخراج رقم الهيكل...';
 
       try {
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        const cropW = Math.floor(vw * 0.94);
-        const cropH = Math.floor(vh * 0.28);
-        const cropX = Math.floor((vw - cropW) / 2);
-        const cropY = Math.floor((vh - cropH) / 2);
+        const base64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+        const vin = await extractVinWithGemini(base64);
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.min(1280, cropW);
-        canvas.height = Math.min(360, cropH);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
-
-        const base64 = canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
-        statusEl.textContent = 'جاري القراءة بالذكاء الاصطناعي...';
-
-        const vin = await askGeminiVision(base64);
         if (vin && vin.length === 17) {
           vinInput.value = vin;
           charCount.textContent = 'الخانات: 17 / 17';
           isScanning = false;
           stopLoop();
-          liveBtn.textContent = 'تشغيل المسح التلقائي';
+          liveBtn.textContent = 'مسح سيارة جديدة';
           liveBtn.classList.remove('active');
-          modeBadge.textContent = 'مكتمل (17/17)';
-          statusEl.textContent = 'تم التقاط الرقم بدقة — اضغط إرسال للشيت';
+          modeBadge.textContent = 'تم الالتقاط ✓';
+          statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
           if (navigator.vibrate) navigator.vibrate(100);
         } else {
-          statusEl.textContent = 'لم يظهر رقم واضح — جرّب التقاط صورة عالية الدقة';
+          statusEl.textContent = 'وجّه رقم الهيكل بوضوح داخل المستطيل الأخضر...';
         }
       } catch (err) {
-        // إيقاف المسح التلقائي فوراً عند نفاد الحصة حتى لا تتكرر الرسالة كل ثانية
         isScanning = false;
         stopLoop();
-        liveBtn.textContent = 'تشغيل المسح التلقائي';
+        liveBtn.textContent = 'استئناف المسح';
         liveBtn.classList.remove('active');
-        modeBadge.textContent = 'تجاوز الحد (Quota)';
-        if (err.message && err.message.toLowerCase().includes('quota')) {
-          statusEl.textContent = 'تم تجاوز حد الاستخدام المجاني لمفتاح Gemini حالياً — انتظر قليلاً أو استخدم مفتاحاً آخر من Google AI Studio';
-        } else {
-          statusEl.textContent = 'خطأ في الاتصال أو المفتاح: ' + err.message;
-        }
+        modeBadge.textContent = 'متوقف';
+        statusEl.textContent = 'تنبيه: ' + err.message;
       } finally {
         isBusy = false;
       }
     }
 
-    cameraInput.addEventListener('change', async function () {
+    cameraInput.addEventListener('change', function () {
       const file = this.files && this.files[0];
       if (!file) return;
-      const apiKey = (localStorage.getItem('GEMINI_VIN_API_KEY') || apiKeyInput.value).trim();
-      if (!apiKey) {
-        statusEl.textContent = 'ألصق مفتاح Gemini API Key بالأعلى أولاً';
+      if (!getApiKey()) {
+        statusEl.textContent = 'أدخل مفتاح Gemini API Key بالأعلى أولاً';
         return;
       }
 
-      statusEl.textContent = 'جاري تحليل الصورة عالية الدقة...';
+      statusEl.textContent = 'جاري استخراج الرقم من الصورة...';
       const reader = new FileReader();
       reader.onload = function (e) {
         const img = new Image();
@@ -427,24 +453,19 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          const base64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
           try {
-            const vin = await askGeminiVision(base64);
+            const base64 = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+            const vin = await extractVinWithGemini(base64);
             if (vin) {
               vinInput.value = vin;
               charCount.textContent = 'الخانات: 17 / 17';
-              modeBadge.textContent = 'صورة عالية الدقة';
-              statusEl.textContent = 'تمت القراءة بدقة — اضغط إرسال للشيت';
+              modeBadge.textContent = 'تم الالتقاط ✓';
+              statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
             } else {
-              statusEl.textContent = 'لم يتم العثور على 17 خانة واضحة في الصورة';
+              statusEl.textContent = 'لم يتم العثور على رقم هيكل واضح في الصورة';
             }
           } catch (err) {
-            modeBadge.textContent = 'تجاوز الحد (Quota)';
-            if (err.message && err.message.toLowerCase().includes('quota')) {
-              statusEl.textContent = 'تم تجاوز حد الاستخدام المجاني لمفتاح Gemini حالياً — انتظر قليلاً أو استخدم مفتاحاً آخر من Google AI Studio';
-            } else {
-              statusEl.textContent = 'خطأ: ' + err.message;
-            }
+            statusEl.textContent = 'خطأ: ' + err.message;
           }
         };
         img.src = e.target.result;
@@ -457,12 +478,12 @@
       const ref = refInput.value.trim();
 
       if (!vin) {
-        statusEl.textContent = 'التقط الرقم أو اكتبه أولاً';
+        statusEl.textContent = 'وجّه الكاميرا على رقم الهيكل أو اكتبه أولاً';
         return;
       }
 
       sendBtn.disabled = true;
-      statusEl.textContent = 'جاري الحفظ...';
+      statusEl.textContent = 'جاري الحفظ في الشيت...';
 
       fetch(WEB_APP_URL, {
         method: 'POST',
@@ -474,8 +495,13 @@
         statusEl.textContent = 'تم الحفظ: ' + vin + ' — جاهز للسيارة التالية';
         vinInput.value = '';
         charCount.textContent = 'الخانات: 0 / 17';
-        modeBadge.textContent = 'الوضع: جاهز';
+        modeBadge.textContent = 'الوضع: سكان لايف';
+        lastFrameSig = null;
         sendBtn.disabled = false;
+        isScanning = true;
+        liveBtn.textContent = 'إيقاف المسح';
+        liveBtn.classList.add('active');
+        startLoop();
       })
       .catch(function () {
         statusEl.textContent = 'فشل الإرسال — تأكد من الإنترنت';
