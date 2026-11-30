@@ -8,35 +8,32 @@
     * { box-sizing: border-box; }
     body { font-family: Tahoma, Arial, sans-serif; background:#eef1f4; color:#1f2933; margin:0; padding:12px; text-align:center; }
     .card { max-width:440px; margin:0 auto; background:#fff; border-radius:12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
-    h2 { margin:0 0 10px; font-size:18px; color:#243b53; }
-    .scanner-wrap { position:relative; width:100%; height:235px; background:#102a43; border-radius:10px; overflow:hidden; margin-bottom:10px; }
-    #video { width:100%; height:100%; object-fit:cover; display:block; }
-    .aim-overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
-    .aim-box { width:94%; height:54px; border:2px solid #2f855a; border-radius:6px; box-shadow:0 0 0 9999px rgba(16,42,67,.45); }
-    .aim-label { color:#fff; font-size:12px; margin-top:8px; background:rgba(16,42,67,.85); padding:4px 10px; border-radius:5px; }
+    h2 { margin:0 0 6px; font-size:18px; color:#243b53; }
+    .hint { font-size:12px; color:#627d98; margin:0 0 12px; line-height:1.6; }
+    .btn { display:block; width:100%; padding:14px; font-size:15px; font-weight:bold; border:none; border-radius:8px; cursor:pointer; color:#fff; margin-bottom:8px; text-align:center; }
+    .btn-cap { background:#2f855a; font-size:18px; padding:20px; }
+    .btn-gal { background:#486581; font-size:13px; padding:10px; }
+    .btn-send { background:#2b6cb0; }
+    .btn:disabled, .disabled { opacity:.55; pointer-events:none; }
+    #snap { display:none; width:100%; max-height:150px; object-fit:contain; border-radius:8px; margin-bottom:8px; background:#f0f4f8; }
     .meta-row { display:flex; justify-content:space-between; font-size:12px; color:#486581; margin-bottom:6px; padding:0 2px; }
     input[type="text"] { width:100%; padding:11px; margin-bottom:8px; font-size:16px; font-weight:bold; border-radius:8px; border:1px solid #bcccdc; background:#f8fafc; color:#102a43; text-align:center; letter-spacing:1px; text-transform:uppercase; }
-    .btn { width:100%; padding:14px; font-size:15px; font-weight:bold; border:none; border-radius:8px; cursor:pointer; color:#fff; margin-bottom:8px; }
-    .btn-cap { background:#2f855a; font-size:17px; padding:16px; }
-    .btn-send { background:#2b6cb0; }
-    .btn:disabled { opacity:.6; cursor:not-allowed; }
-    #snap { display:none; width:100%; max-height:70px; object-fit:contain; border-radius:6px; margin-bottom:8px; background:#f0f4f8; }
     #status { margin-top:6px; font-size:13px; color:#334e68; min-height:20px; word-break:break-word; }
+    .ping { background:none; border:none; color:#829ab1; font-size:11px; margin-top:10px; text-decoration:underline; cursor:pointer; }
+    .vh { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>ماسح VIN السريع للجرد</h2>
+    <p class="hint">هتفتح كاميرا الموبايل نفسها (أوضح بكتير). قرّب لحد ما الرقم يبان حاد، اضغط على الشاشة للفوكس، وصوّر. مش لازم تضبطه في مستطيل.</p>
 
-    <div class="scanner-wrap">
-      <video id="video" autoplay playsinline muted></video>
-      <div class="aim-overlay">
-        <div class="aim-box"></div>
-        <div class="aim-label">حط رقم الهيكل جوه المستطيل ثم اضغط التقاط</div>
-      </div>
-    </div>
+    <label for="camInput" class="btn btn-cap" id="capBtn">📷 تصوير رقم الهيكل</label>
+    <input type="file" id="camInput" class="vh" accept="image/*" capture="environment">
 
-    <button type="button" class="btn btn-cap" id="capBtn" onclick="captureAndRead()">📷 التقاط وقراءة</button>
+    <label for="galInput" class="btn btn-gal" id="galBtn">اختيار صورة من المعرض</label>
+    <input type="file" id="galInput" class="vh" accept="image/*">
+
     <img id="snap" alt="">
 
     <div class="meta-row">
@@ -49,25 +46,24 @@
 
     <button type="button" class="btn btn-send" id="sendBtn" onclick="sendToSheet()">إرسال للشيت</button>
 
-    <div id="status">جاري تشغيل الكاميرا...</div>
+    <div id="status">جاهز</div>
+    <button type="button" class="ping" onclick="pingServer()">اختبار الاتصال بالسكربت</button>
   </div>
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzWHfARbW5XAfA82jDQgc_QK_F6ZhN1rtYuh0AVP46rKXA6cGtVT5on7YCP9Of6YMBftw/exec';
-    const SECRET = 'غيّر_الكلمة_دي'; // لازم تطابق SECRET في Apps Script (حروف إنجليزي وأرقام أفضل)
+    const SECRET = 'غيّر_الكلمة_دي'; // لازم تطابق SECRET في Apps Script
+    const MAX_SIDE = 2000;           // أطول ضلع للصورة المبعوتة
 
-    const video = document.getElementById('video');
     const vinInput = document.getElementById('vinInput');
     const refInput = document.getElementById('refInput');
     const statusEl = document.getElementById('status');
-    const capBtn = document.getElementById('capBtn');
     const sendBtn = document.getElementById('sendBtn');
+    const capBtn = document.getElementById('capBtn');
+    const galBtn = document.getElementById('galBtn');
     const charCount = document.getElementById('charCount');
     const modeBadge = document.getElementById('modeBadge');
     const snap = document.getElementById('snap');
-    let busy = false;
-
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     vinInput.addEventListener('input', function () {
       this.value = this.value.replace(/[^A-HJ-NPR-Z0-9]/gi, '').toUpperCase().slice(0, 17);
@@ -91,99 +87,58 @@
 
     function cleanVin(s) {
       return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
-        .replace(/[IOQ]/g, ch => ch === 'I' ? '1' : '0').slice(0, 17);
+        .replace(/I/g, '1').replace(/[OQ]/g, '0').slice(0, 17);
     }
 
-    async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } },
-          audio: false
+    async function fileToJpeg(file) {
+      let src;
+      try { src = await createImageBitmap(file); }
+      catch (_) {
+        src = await new Promise((res, rej) => {
+          const i = new Image();
+          i.onload = () => res(i); i.onerror = rej;
+          i.src = URL.createObjectURL(file);
         });
-        video.srcObject = stream;
-        const track = stream.getVideoTracks()[0];
-        try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (_) {}
-        statusEl.textContent = 'جاهز — ثبّت الكاميرا على الرقم واضغط التقاط';
-      } catch (e) {
-        statusEl.textContent = 'الكاميرا مش شغالة — اسمح بالوصول أو اكتب الرقم يدوياً';
-        capBtn.disabled = true;
       }
-    }
-
-    function grabFrame() {
-      const vw = video.videoWidth, vh = video.videoHeight;
-      const cw = Math.floor(vw * 0.94), ch = Math.floor(vh * 0.36);
-      const cx = Math.floor((vw - cw) / 2), cy = Math.floor((vh - ch) / 2);
+      const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+      const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
       const c = document.createElement('canvas');
-      c.width = cw; c.height = ch;
-      c.getContext('2d').drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
-      return c;
+      c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.9);
     }
 
-    // مقياس الحدّة: كل ما زاد الإطار أوضح (بيتجاهل الإطارات المهزوزة)
-    function sharpness(c) {
-      const w = 400, h = Math.max(20, Math.round(c.height * w / c.width));
-      const s = document.createElement('canvas');
-      s.width = w; s.height = h;
-      const ctx = s.getContext('2d');
-      ctx.drawImage(c, 0, 0, w, h);
-      const d = ctx.getImageData(0, 0, w, h).data;
-      const g = new Float32Array(w * h);
-      for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i*4] + 0.587 * d[i*4+1] + 0.114 * d[i*4+2];
-      let sum = 0;
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const i = y * w + x;
-          const lap = 4 * g[i] - g[i-1] - g[i+1] - g[i-w] - g[i+w];
-          sum += lap * lap;
-        }
-      }
-      return sum / (w * h);
+    function setBusy(b) {
+      capBtn.classList.toggle('disabled', b);
+      galBtn.classList.toggle('disabled', b);
     }
 
-    async function captureBest() {
-      let best = null, bestScore = -1;
-      for (let i = 0; i < 6; i++) {
-        const c = grabFrame();
-        const sc = sharpness(c);
-        if (sc > bestScore) { bestScore = sc; best = c; }
-        await sleep(90);
-      }
-      return best;
-    }
-
-    function toB64(c) {
-      const maxW = 1400;
-      let out = c;
-      if (c.width > maxW) {
-        out = document.createElement('canvas');
-        out.width = maxW;
-        out.height = Math.round(c.height * maxW / c.width);
-        out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
-      }
-      return out.toDataURL('image/jpeg', 0.85);
-    }
-
-    async function captureAndRead() {
-      if (busy || !video.videoWidth) return;
-      busy = true; capBtn.disabled = true;
-      statusEl.textContent = 'ثبّت إيدك... بنلتقط أوضح إطار';
+    async function processFile(file) {
+      if (!file) return;
+      setBusy(true);
+      let timer = null;
       try {
-        const best = await captureBest();
-        const dataUrl = toB64(best);
+        statusEl.textContent = 'جاري تجهيز الصورة...';
+        const dataUrl = await fileToJpeg(file);
         snap.src = dataUrl; snap.style.display = 'block';
-        statusEl.textContent = 'جاري القراءة...';
+
+        let sec = 0;
+        statusEl.textContent = 'جاري القراءة... 0 ث';
+        timer = setInterval(() => { sec++; statusEl.textContent = 'جاري القراءة... ' + sec + ' ث'; }, 1000);
 
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 25000);
+        const to = setTimeout(() => ctrl.abort(), 40000);
         const resp = await fetch(WEB_APP_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'ocr', token: SECRET, image: dataUrl.split(',')[1] }),
           signal: ctrl.signal
         });
-        clearTimeout(t);
-        const data = await resp.json();
+        clearTimeout(to);
+        const txt = await resp.text();
+        let data;
+        try { data = JSON.parse(txt); }
+        catch (_) { throw new Error('رد غير متوقع من السكربت (تأكد من النشر "أي شخص" ونسخة جديدة)'); }
         if (data.error) throw new Error(data.error);
 
         const vin = cleanVin(data.vin);
@@ -193,23 +148,48 @@
           const ok = isValidVinCheckDigit(vin);
           modeBadge.textContent = ok ? 'تم التحقق ✓' : 'راجع الأحرف';
           statusEl.textContent = ok ? 'قراءة مؤكدة — اضغط إرسال للشيت'
-            : 'تمت القراءة (check digit مش مطابق، ممكن يكون طبيعي لسيارات غير أمريكية) — راجع ثم أرسل';
+            : 'تمت القراءة — check digit مش مطابق (طبيعي لسيارات غير أمريكية). راجع الرقم مع الصورة ثم أرسل';
           if (navigator.vibrate) navigator.vibrate(80);
         } else {
           modeBadge.textContent = '—';
-          statusEl.textContent = 'مقدرتش أقرا الرقم كامل — قرّب شوية وثبّت وجرّب تاني';
+          statusEl.textContent = 'مقدرتش أقرا الرقم كامل — قرّب وخلّي الفوكس حاد وجرّب تاني';
         }
       } catch (e) {
-        statusEl.textContent = 'فشلت القراءة (' + (e.message || 'خطأ') + ') — جرّب تاني أو اكتب يدوياً';
+        statusEl.textContent = (e.name === 'AbortError' ? 'السكربت مردّش خلال 40 ثانية' : 'فشلت القراءة: ' + (e.message || 'خطأ'));
       } finally {
-        busy = false; capBtn.disabled = false;
+        if (timer) clearInterval(timer);
+        setBusy(false);
+      }
+    }
+
+    ['camInput', 'galInput'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('change', function () {
+        const f = this.files && this.files[0];
+        this.value = '';
+        processFile(f);
+      });
+    });
+
+    async function pingServer() {
+      statusEl.textContent = 'بختبر الاتصال...';
+      try {
+        const r = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ping', token: SECRET })
+        });
+        const d = JSON.parse(await r.text());
+        statusEl.textContent = d.ok ? 'الاتصال تمام ✓' : 'السكربت رد: ' + (d.error || 'غير معروف');
+      } catch (e) {
+        statusEl.textContent = 'الاتصال فشل — راجع النشر (Anyone) ونسخة جديدة. ' + (e.message || '');
       }
     }
 
     function sendToSheet() {
       const vin = vinInput.value.trim().toUpperCase();
       const ref = refInput.value.trim();
-      if (!vin) { statusEl.textContent = 'التقط الرقم أو اكتبه أولاً'; return; }
+      if (!vin) { statusEl.textContent = 'صوّر الرقم أو اكتبه أولاً'; return; }
       if (vin.length !== 17 && !confirm('الرقم ' + vin.length + ' خانة فقط (مش 17). تبعته برضه؟')) return;
 
       sendBtn.disabled = true;
@@ -230,8 +210,6 @@
         sendBtn.disabled = false;
       });
     }
-
-    startCamera();
   </script>
 </body>
 </html>
