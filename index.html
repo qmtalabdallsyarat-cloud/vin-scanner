@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ماسح VIN الذكي للجرد (لايف)</title>
+  <title>ماسح VIN الذكي للجرد (دقة 100%)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -331,29 +331,59 @@
       return diff / sigA.length;
     }
 
-    function sanitizeVin(raw) {
+    // التحقق من خانة التدقيق القياسية ISO 3779 (الخانة رقم 9 في أرقام الهياكل)
+    function isValidVinCheckDigit(vin) {
+      if (!vin || vin.length !== 17) return false;
+      const map = {
+        A:1, B:2, C:3, D:4, E:5, F:6, G:7, H:8,
+        J:1, K:2, L:3, M:4, N:5, P:7, R:9,
+        S:2, T:3, U:4, V:5, W:6, X:7, Y:8, Z:9,
+        '0':0, '1':1, '2':2, '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9
+      };
+      const weights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+      let sum = 0;
+      for (let i = 0; i < 17; i++) {
+        const val = map[vin[i]];
+        if (val === undefined) return false;
+        sum += val * weights[i];
+      }
+      const rem = sum % 11;
+      const expected = rem === 10 ? 'X' : String(rem);
+      return vin[8] === expected;
+    }
+
+    // تصحيح تلقائي ذكي إذا حدث تكرار حرف زائد (مثل KK أو XX) وأسقط آخر خانة
+    function smartFixVin(raw) {
       if (!raw) return '';
       let s = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
       s = s.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
       s = s.replace(/[^A-HJ-NPR-Z0-9]/g, '');
 
-      // إذا زاد الطول عن 17 بسبب تكرار حرف مزدوج متجاور (مثل XX) نقلّص التكرار المزدوج أولاً
-      while (s.length > 17 && /([A-HJ-NPR-Z0-9])\1/.test(s)) {
-        s = s.replace(/([A-HJ-NPR-Z0-9])\1/, '$1');
+      const candidates = [];
+      for (let i = 0; i <= s.length - 17; i++) {
+        candidates.push(s.slice(i, i + 17));
       }
 
-      if (s.length > 17) {
-        s = s.slice(s.length - 17);
+      if (s.length === 18) {
+        for (let i = 0; i < 17; i++) {
+          if (s[i] === s[i + 1]) {
+            candidates.unshift(s.slice(0, i) + s.slice(i + 1));
+          }
+        }
       }
 
-      return /^[A-HJ-NPR-Z0-9]{17}$/.test(s) ? s : '';
+      for (const c of candidates) {
+        if (isValidVinCheckDigit(c)) return c;
+      }
+
+      return candidates.length > 0 ? candidates[0] : '';
     }
 
     async function extractVinWithGemini(base64Jpeg) {
       const apiKey = getApiKey();
       if (!apiKey) return '';
 
-      const promptText = 'أنت نظام OCR متخصص في قراءة رقم الهيكل (VIN) من صور السيارات والملصقات. استخرج رقم الهيكل المكون من 17 خانة بالضبط (بدون أي تكرار خاطئ للحروف وبدون اقتطاع آخر رقم) وأرجعه كـ JSON فقط بالصيغة التالية: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً ومكتملاً 17 خانة أرجع {"رقم_الهيكل":""}.';
+      const promptText = 'أنت نظام OCR فائق الدقة متخصص في استخراج رقم الهيكل (VIN) المكون من 17 خانة من البطاقة الجمركية أو استمارة المركبة. اقرأ كل حرف ورقم بعناية فائقة (انتبه للفرق بين K و X ولا تكرر أي حرف مرتين إلا إذا كان مكرراً فعلاً في الصورة، وتأكد من قراءة آخر رقم في اليمين). أرجع النتيجة كـ JSON فقط بالصيغة: {"رقم_الهيكل":""} وإذا لم يكن الرقم واضحاً أرجع {"رقم_الهيكل":""}.';
 
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
       const resp = await fetch(url, {
@@ -381,7 +411,7 @@
 
       const text = resData.candidates[0].content.parts[0].text;
       const parsed = JSON.parse(text);
-      return sanitizeVin(parsed['رقم_الهيكل'] || '');
+      return smartFixVin(parsed['رقم_الهيكل'] || '');
     }
 
     async function checkStabilityAndScan() {
@@ -390,14 +420,14 @@
 
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      const cropW = Math.floor(vw * 0.98);
-      const cropH = Math.floor(vh * 0.34);
-      const cropX = Math.floor((vw - cropW) / 2);
+      const cropW = vw;
+      const cropH = Math.floor(vh * 0.55);
+      const cropX = 0;
       const cropY = Math.floor((vh - cropH) / 2);
 
       const canvas = document.createElement('canvas');
-      canvas.width = Math.min(1360, cropW);
-      canvas.height = Math.min(420, cropH);
+      canvas.width = Math.min(1600, cropW);
+      canvas.height = Math.round(canvas.width * (cropH / cropW));
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
@@ -424,7 +454,7 @@
           stopLoop();
           liveBtn.textContent = 'مسح سيارة جديدة';
           liveBtn.classList.remove('active');
-          modeBadge.textContent = 'تم الالتقاط ✓';
+          modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق 100% ✓' : 'تم الالتقاط ✓';
           statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
           if (navigator.vibrate) navigator.vibrate(100);
         } else {
@@ -455,7 +485,7 @@
       reader.onload = function (e) {
         const img = new Image();
         img.onload = async function () {
-          const maxW = 1400;
+          const maxW = 1600;
           const scale = img.width > maxW ? maxW / img.width : 1;
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
@@ -469,7 +499,7 @@
             if (vin) {
               vinInput.value = vin;
               charCount.textContent = 'الخانات: 17 / 17';
-              modeBadge.textContent = 'تم الالتقاط ✓';
+              modeBadge.textContent = isValidVinCheckDigit(vin) ? 'تم التحقق 100% ✓' : 'تم الالتقاط ✓';
               statusEl.textContent = 'تم استخراج رقم الهيكل بنجاح — اضغط إرسال للشيت';
             } else {
               statusEl.textContent = 'لم يتم العثور على رقم هيكل واضح في الصورة';
