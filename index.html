@@ -13,7 +13,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{display:flex;align-items:center;gap:10px;padding:10px 14px}
 header b{font-size:18px;flex:1}
-#st{font-size:12px;color:var(--mu)}
+#st{font-size:12px;color:var(--mu)}header button{padding:7px 10px;font-size:13px}
 button{font:inherit;color:var(--tx);background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:9px 13px;cursor:pointer}
 button:active{background:var(--p2)}
 button.pri{background:var(--ac);color:#201500;border-color:var(--ac);font-weight:700}
@@ -53,14 +53,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .kv span:nth-child(odd){color:var(--mu)}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{flex:1;min-width:110px}
 input.m{width:100%;direction:ltr;text-align:center;font:600 22px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;background:var(--p);border:1px solid var(--ln);border-radius:12px;color:var(--tx);padding:14px 8px}
+input.u{font-size:13px;letter-spacing:0;text-transform:none}
 .hi{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)}
-.hi code{flex:1;direction:ltr;font:600 14px "IBM Plex Mono",monospace}
+.hi div{flex:1}
+.hi code{direction:ltr;font:600 14px "IBM Plex Mono",monospace}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px}
 small{color:var(--mu)}
 .ok{color:var(--ok)}.er{color:var(--er)}
 </style>
 </head>
 <body>
-<header><b>ماسح رقم الهيكل</b><span id="st">جاري التجهيز…</span><button id="hb">السجل</button></header>
+<header><b>ماسح رقم الهيكل</b><span id="st">جاري التجهيز…</span><button id="gs" title="الإعدادات">⚙ الإعدادات</button><button id="hb">السجل</button></header>
 <div id="stage">
   <video id="v" playsinline muted autoplay></video>
   <div id="box"><i></i><i></i><i></i><i></i><u></u></div>
@@ -73,21 +76,28 @@ small{color:var(--mu)}
   <div id="bar"><div></div></div>
   <div class="zr"><span>تكبير</span><input id="zm" type="range" min="1" max="4" step="0.1" value="1"><span id="zv">1×</span></div>
   <div class="row" id="modes">
-    <button data-m="auto" class="on">تلقائي</button><button data-m="s">عادي</button><button data-m="sh">ضباب / غبار</button><button data-m="a">لمعان / كشاف</button><button data-m="ai">حروف فاتحة</button>
+    <button data-m="auto" class="on">تلقائي</button><button data-m="s">عادي</button><button data-m="si">عادي معكوس</button><button data-m="sh">ضباب / غبار</button><button data-m="a">لمعان / كشاف</button><button data-m="ai">حروف فاتحة (ليل)</button>
   </div>
   <div class="row">
-    <button id="mb" class="pri">إدخال يدوي</button><button id="ib">من صورة</button><button id="snd" class="on">🔔 صوت</button><button id="vib" class="on">📳 اهتزاز</button><button id="gs">📄 ربط Sheet</button>
+    <button id="mb" class="pri">إدخال يدوي</button><button id="ib">من صورة</button><button id="snd" class="on">🔔 صوت</button><button id="vib" class="on">📳 اهتزاز</button>
   </div>
   <input id="fi" type="file" accept="image/*" hidden>
 </div>
 
-<dialog id="dr"><b>تم التقاط الرقم</b><div class="vin" id="rv"></div><div class="kv" id="ri"></div>
-  <div class="acts"><button class="pri" id="again">قراءة التالي</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button></div></dialog>
+<dialog id="dr"><b>راجع الرقم ثم اعتمده</b>
+  <input class="m" id="ei" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px"><div class="vin" id="rv"></div><div class="kv" id="ri"></div>
+  <div class="acts"><button class="pri" id="again">اعتماد وإرسال للشيت</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button><button id="rx">تجاهل</button></div></dialog>
 <dialog id="dm"><b>إدخال رقم الهيكل يدوياً</b><p style="margin:6px 0 12px"><small>17 خانة. الحروف I وO وQ غير مستخدمة وسيتم تصحيحها تلقائياً.</small></p>
   <input class="m" id="mi" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="JTDKB20U123456789">
   <p id="mc" style="text-align:center;margin:10px 0"><small>0 / 17</small></p>
   <div class="acts"><button id="mx">إلغاء</button><button class="pri" id="mo" disabled>اعتماد</button></div></dialog>
-<dialog id="dh"><b>آخر الأرقام</b><div id="hl"></div><div class="acts" style="margin-top:14px"><button id="hx">تصدير CSV</button><button id="hc">مسح الكل</button><button id="hq">إغلاق</button></div></dialog>
+<dialog id="dh"><b>السجل</b> <small id="hs"></small><div id="hl" style="max-height:50vh;overflow:auto"></div><div class="acts" style="margin-top:14px"><button id="hp">تحديث من الشيت</button><button id="hx">تصدير CSV</button><button id="hc">مسح الكل</button><button id="hq">إغلاق</button></div></dialog>
+<dialog id="dg"><b>الإعدادات</b>
+  <p style="margin:10px 0 6px"><small>رابط الشيت (Web App من Apps Script)</small></p>
+  <input class="m u" id="gu" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+  <label class="chk"><input type="checkbox" id="au"> اعتماد وإرسال تلقائي بدون مراجعة (للأرقام المطابقة للمخزون أو رقم التحقق السليم)</label>
+  <p id="gi" style="margin:8px 0"><small></small></p>
+  <div class="acts"><button id="gt">اختبار الاتصال</button><button id="gv">تحديث المخزون</button><button class="pri" id="gk">حفظ</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
@@ -96,17 +106,28 @@ const V=$('#v'),BOX=$('#box'),STG=$('#stage');
 const L='ABCDEFGHJKLMNPRSTUVWXYZ',LV=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9],WT=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
 const YC='ABCDEFGHJKLMNPRSTVWXY123456789';
 const CT={1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',J:'اليابان',K:'كوريا الجنوبية',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا / إسبانيا',Z:'إيطاليا',Y:'السويد / فنلندا',9:'البرازيل',6:'أستراليا',M:'الهند / تايلاند / إندونيسيا',R:'تايوان'};
-const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي'};
-let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0};
-const MODES=['s','a','ai','sh'];
+const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)'};
+let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0,inv:[],lum:99,auto:0};
+const MODES=['s','si','ai','a','sh'];
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const nz=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 const ck=v=>{let s=0;for(let i=0;i<17;i++){const c=v[i],x=/\d/.test(c)?+c:LV[L.indexOf(c)];if(x==null||isNaN(x))return false;s+=x*WT[i]}const r=s%11;return v[8]===(r===10?'X':String(r))};
 const okv=v=>/^[A-HJ-NPR-Z0-9]{17}$/.test(v);
 const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0);
-function info(v){const i=YC.indexOf(v[9]);let y=i<0?null:2010+i;if(y&&y>new Date().getFullYear()+1)y-=30;
+function info(v){const i=YC.indexOf(v[9]);let y=null;if(i>=0){const a=2010+i,b=a-30;y=a>new Date().getFullYear()+1?String(b):`${a} أو ${b}`}
  return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
 function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
+function toast(t){$('#st').textContent=t;clearTimeout(S.tt);S.tt=setTimeout(()=>$('#st').textContent='جاهز',2500)}
+
+/* inventory matching: entries may be full VIN or only the last 6-8 chars */
+function mt(v,fz){
+ if(!S.inv.length||v.length<6)return null;
+ let h=S.inv.filter(e=>v.endsWith(e));if(h.length)return h;if(!fz)return null;
+ h=S.inv.filter(e=>{const t=e.length>=17?2:e.length>=8?1:0;if(!t||v.length<e.length)return false;const s=v.slice(-e.length);let d=0;for(let i=0;i<e.length;i++)if(s[i]!==e[i]&&++d>t)return false;return true});
+ return h.length===1?h:null}
+function setInv(a){S.inv=[...new Set(a.map(nz).filter(x=>x.length>=6))];try{localStorage.setItem('vin_inv',JSON.stringify(S.inv))}catch(e){}ginfo()}
+try{S.inv=JSON.parse(localStorage.getItem('vin_inv')||'[]')}catch(e){}
 
 /* camera */
 async function start(){
@@ -127,7 +148,7 @@ $('#tb').onclick=async e=>{S.torch=!S.torch;try{await S.track.applyConstraints({
 $('#zm').oninput=async e=>{const z=+e.target.value;$('#zv').textContent=z.toFixed(1)+'×';
  if(S.hz){try{await S.track.applyConstraints({advanced:[{zoom:z}]})}catch(x){}}else{S.dz=z;V.style.transform=`scale(${z})`}};
 $('#sz').onclick=()=>{S.wide=!S.wide;BOX.classList.toggle('wide',!!S.wide);S.psm=S.wide?'6':'7';S.reads=[];if(S.w)S.w.setParameters({tessedit_pageseg_mode:S.psm})};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=true;else if(S.stream&&!$('#dr').open)S.paused=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=true;else if(S.stream&&!document.querySelector('dialog[open]'))S.paused=false});
 
 /* OCR engine */
 async function loadOCR(){
@@ -141,21 +162,27 @@ async function loadOCR(){
 }
 function prep(src,sx,sy,sw,sh,mode,W){
  const H=Math.max(48,Math.round(W*sh/sw));cv.width=W;cv.height=H;cx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
- const d=cx.getImageData(0,0,W,H),p=d.data,n=W*H,g=new Float32Array(n),h=new Uint32Array(256);
- for(let i=0,j=0;j<n;i+=4,j++){const v=.299*p[i]+.587*p[i+1]+.114*p[i+2];g[j]=v;h[v|0]++}
+ const d=cx.getImageData(0,0,W,H),p=d.data,n=W*H,g=new Float32Array(n),h=new Uint32Array(256);let sm=0;
+ for(let i=0,j=0;j<n;i+=4,j++){const v=.299*p[i]+.587*p[i+1]+.114*p[i+2];g[j]=v;h[v|0]++;sm+=v}
+ S.lum=sm/n;
  let lo=0,hi=255,a=0;while(lo<254&&a+h[lo]<n*.02)a+=h[lo++];a=0;while(hi>1&&a+h[hi]<n*.02)a+=h[hi--];
  const k=255/Math.max(30,hi-lo);for(let j=0;j<n;j++)g[j]=Math.min(255,Math.max(0,(g[j]-lo)*k));
+ if(mode==='si')for(let j=0;j<n;j++)g[j]=255-g[j];
  if(mode==='sh'){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x,b=(o[j-1]+o[j+1]+o[j-W]+o[j+W]+o[j])/5;g[j]=Math.min(255,Math.max(0,o[j]+1.6*(o[j]-b)))}}
  if(mode==='a'||mode==='ai'){const I=new Float64Array((W+1)*(H+1)),W1=W+1;
   for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){r+=g[y*W+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+r}}
-  const R=Math.max(8,H>>2);
+  const R=Math.max(10,H>>2);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1),
-   m=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0)),b=g[y*W+x]<m-9?0:255;g[y*W+x]=mode==='ai'?255-b:b}}
+   m=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0)),t=g[y*W+x];
+   /* a: dark text on light plate. ai: LIGHT/engraved text on dark plate, so light pixels become black */
+   g[y*W+x]=mode==='a'?(t<m-10?0:255):(t>m+10?0:255)}}
  for(let i=0,j=0;j<n;i+=4,j++){p[i]=p[i+1]=p[i+2]=g[j];p[i+3]=255}
  cx.putImageData(d,0,0);return cv}
+/* last 5 chars of a VIN are digits in practice: fix common letter/digit confusions there */
+const fx=w=>w.slice(0,12)+w.slice(12).replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/G/g,'6').replace(/D/g,'0').replace(/T/g,'7').replace(/L/g,'1').replace(/A/g,'4');
 function cands(t){const out=[];t.toUpperCase().split(/\n/).forEach(l=>{
  const s=l.replace(/[^A-Z0-9]/g,'').replace(/[OQ]/g,'0').replace(/I/g,'1');
- if(s.length>=17){let b=null;for(let i=0;i+17<=s.length;i++){const w=s.slice(i,i+17),c=score(w);if(!b||c>b.c)b={s:w,c}}out.push(b)}
+ if(s.length>=17){let b=null;for(let i=0;i+17<=s.length;i++){const w=fx(s.slice(i,i+17)),c=score(w);if(!b||c>b.c)b={s:w,c}}out.push(b)}
  else if(s.length>=8)out.push({s,c:0,part:1})});return out}
 
 /* live loop */
@@ -170,10 +197,11 @@ async function loop(){
   if(S.paused||!V.videoWidth){await sleep(200);continue}
   try{
    const[sx,sy,sw,sh]=crop();S.tick++;
-   if(S.bd&&S.tick%3===0){const r=await S.bd.detect(V);for(const b of r){let s=(b.rawValue||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length===18&&s[0]==='I')s=s.slice(1);if(okv(s)){return void done(s,'باركود'),loop()}}}
+   if(S.bd&&S.tick%3===0){const r=await S.bd.detect(V);for(const b of r){let s=nz(b.rawValue);if(s.length===18&&s[0]==='I')s=s.slice(1);if(okv(s)){done(s,'باركود');break}}if(S.paused){await sleep(300);continue}}
    const mode=S.mode==='auto'?MODES[S.tick%MODES.length]:S.mode;
    const c=prep(V,sx,sy,sw,sh,mode,S.wide?1100:900);
    const{data}=await S.w.recognize(c);
+   if(S.lum<45&&!S.torch&&!$('#tb').hidden)$('#hint').textContent='الإضاءة ضعيفة، شغّل الكشاف 🔦 وقرّب الجوال';else $('#hint').textContent='ضع رقم الهيكل داخل المربع وثبّت الجوال';
    handle(cands(data.text),data.confidence);
   }catch(e){await sleep(300)}
   await sleep(40);
@@ -187,18 +215,27 @@ function handle(cs,conf){
  const f=[];let ag=0;for(let i=0;i<17;i++){const m={};let tot=0;S.reads.forEach(r=>{m[r.s[i]]=(m[r.s[i]]||0)+r.w;tot+=r.w});let b='',bw=0;for(const k in m)if(m[k]>bw){bw=m[k];b=k}f.push(b);ag+=bw/tot}
  const fs=f.join(''),a=ag/17,ex=S.reads.filter(r=>r.s===fs).length,cko=ck(fs);
  live(fs);$('#bar div').style.width=Math.min(100,(ex+(cko?1:0))/3*100)+'%';
- if((cko&&S.reads.length>=2&&a>.8)||ex>=3||(ex>=2&&a>.9))done(fs,'كاميرا');
+ /* snap to the inventory when the read matches (exactly, or within 1-2 chars) */
+ const m=mt(fs,true);
+ if(m){const exact=fs.endsWith(m[0]);if(S.reads.length>=(exact?2:3)){done(m[0].length===17?m[0]:fs,'كاميرا + مخزون');return}}
+ if((cko&&ex>=2&&a>.85)||(ex>=3&&a>.85))done(fs,'كاميرا');
 }
 function live(s){const L=$('#live');if(!L.children.length)for(let i=0;i<17;i++)L.appendChild(document.createElement('span'));
  [...L.children].forEach((e,i)=>{e.textContent=s[i]||'·';e.className=s[i]?'f':''});if(!s)$('#bar div').style.width='0'}
 
 /* result */
 function beep(){if(S.vib&&navigator.vibrate)navigator.vibrate([60,40,60]);if(!S.snd)return;try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=1040;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.14)}catch(e){}}
-function done(v,src){S.paused=true;S.reads=[];S.cur=v;beep();hist(v,src);show(v)}
-function show(v){const i=info(v);$('#rv').innerHTML=fmt(v);
- $('#ri').innerHTML=`<span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة</span><span>${i.m}</span>`:''}<span>سنة الطراز</span><span>${i.y||'غير محدد'}</span><span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق — شائع في غير المركبات الأمريكية، راجع الأرقام'}</span>`;
- $('#dr').showModal()}
-$('#again').onclick=()=>{$('#dr').close();live('');S.paused=false};
+function done(v,src){S.reads=[];S.cur=v;S.src=src;beep();
+ if(S.auto&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
+ S.paused=true;show(v,src)}
+function show(v,src){S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
+function rinfo(){const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
+ const i=info(v),m=mt(v,false);$('#rv').innerHTML=fmt(v);
+ const inv=!S.inv.length?'<span>المخزون</span><span><small>غير محمّل (من ⚙ الإعدادات)</small></span>':m?`<span>المخزون</span><span class="ok">موجود ✓ ${m.length>1?'('+m.length+' نتائج)':m[0].length<17?'('+m[0]+')':''}</span>`:'<span>المخزون</span><span class="er">غير موجود في المخزون ✗</span>';
+ $('#ri').innerHTML=inv+`<span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة</span><span>${i.m}</span>`:''}<span>سنة الطراز</span><span>${i.y||'غير محدد'}</span><span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق (شائع في غير المركبات الأمريكية)'}</span>`}
+$('#ei').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');S.cur=e.target.value;rinfo()};
+$('#rx').onclick=()=>$('#dr').close();
+$('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}hist(S.cur,S.src);$('#dr').close();live('');S.paused=false};
 $('#dr').addEventListener('close',()=>{if(S.stream&&S.ready&&!$('#dm').open)S.paused=false});
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.cur);$('#cp').textContent='تم النسخ ✓'}catch(e){}setTimeout(()=>$('#cp').textContent='نسخ',1500)};
 $('#wa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('رقم الهيكل: '+S.cur),'_blank');
@@ -211,7 +248,7 @@ function upd(){mi.value=mi.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g
  $('#mc').innerHTML=`<small>${v.length} / 17</small>`+(ok?` <small class="${ck(v)?'ok':'er'}">${ck(v)?'· رقم التحقق مطابق':'· رقم التحقق غير مطابق'}</small>`:'');$('#mo').disabled=!ok}
 mi.oninput=upd;
 $('#mx').onclick=()=>{$('#dm').close();S.paused=!S.stream};
-$('#mo').onclick=()=>{$('#dm').close();S.cur=mi.value;hist(S.cur,'يدوي');show(S.cur)};
+$('#mo').onclick=()=>{$('#dm').close();show(mi.value,'يدوي')};
 
 /* image */
 $('#ib').onclick=()=>$('#fi').click();
@@ -220,29 +257,52 @@ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.ready){if(!S.rea
  try{const bm=await createImageBitmap(f);let best=null;await S.w.setParameters({tessedit_pageseg_mode:'11'});
   for(const m of MODES){const{data}=await S.w.recognize(prep(bm,0,0,bm.width,bm.height,m,1600));cands(data.text).forEach(c=>{if(!c.part&&(!best||c.c>best.c))best=c});if(best&&best.c>=10)break}
   await S.w.setParameters({tessedit_pageseg_mode:S.psm});
-  if(best){$('#st').textContent='جاهز';done(best.s,'صورة')}else{$('#st').textContent='لم يُعثر على رقم، جرّب صورة أقرب وأوضح';S.paused=!S.stream}
+  if(best){$('#st').textContent='جاهز';S.auto=0;done(best.s,'صورة')}else{$('#st').textContent='لم يُعثر على رقم، جرّب صورة أقرب وأوضح';S.paused=!S.stream}
  }catch(x){$('#st').textContent='تعذّرت قراءة الصورة';S.paused=!S.stream}e.target.value=''};
 
-/* history */
+/* history + sheet */
 const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e){return[]}};
-const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,200)))}catch(e){}};
-function hist(v,src){const a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src});HS(a);sendGS(v,src)}
+const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
-function sendGS(v,src){const u=GU();if(!u)return;const i=info(v);
- fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck})}).catch(()=>{})}
-$('#gs').onclick=()=>{const u=prompt('الصق رابط Web App من Apps Script (اتركه فارغاً للإلغاء)',GU());if(u===null)return;try{localStorage.setItem('vin_gs',u.trim())}catch(e){}$('#gs').classList.toggle('on',!!u.trim())};
-$('#gs').classList.toggle('on',!!GU());
-$('#hb').onclick=()=>{S.paused=true;const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><code>${x.v}</code><small>${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. أي رقم تلتقطه يُحفظ هنا.</small></p>';$('#dh').showModal()};
-$('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);$('#hb').click()}};
-$('#hq').onclick=()=>{$('#dh').close();S.paused=!S.stream};
-$('#hc').onclick=()=>{HS([]);$('#hb').click()};
-$('#hx').onclick=()=>{const c='\ufeffVIN,التاريخ,المصدر\n'+H().map(x=>`${x.v},${new Date(x.t).toISOString()},${x.s}`).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='vin_history.csv';a.click()};
+function hist(v,src){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:i.y||'',c:i.c,sent:0,mt:m?1:0});HS(a);
+ if(!GU())toast('حُفظ على الجهاز فقط، اربط الشيت من ⚙');else sendGS(v,src).then(ok=>toast(ok?'أُرسل للشيت ✓':'تعذّر الإرسال، سيُعاد لاحقاً'))}
+function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
+function sendGS(v,src){const u=GU();if(!u)return Promise.resolve(false);const i=info(v),m=mt(v,false);
+ return fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,match:m?'مطابق':S.inv.length?'غير موجود':'—',ref:m?m.join(' | '):''})}).then(()=>{mark(v);return true}).catch(()=>false)}
+function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s))}
+function ginfo(){$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم</small>`}
+async function loadInv(){const u=GU();if(!u)return false;
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();setInv(r.inv||[]);return true}catch(e){return false}}
+$('#gs').onclick=()=>{S.paused=true;$('#gu').value=GU();$('#au').checked=!!S.auto;ginfo();$('#dg').showModal()};
+$('#dg').addEventListener('close',()=>{S.paused=!S.stream||document.querySelector('dialog[open]')?S.paused:false});
+$('#gk').onclick=()=>{try{localStorage.setItem('vin_gs',$('#gu').value.trim());localStorage.setItem('vin_au',$('#au').checked?'1':'')}catch(e){}S.auto=$('#au').checked?1:0;
+ $('#gs').classList.toggle('on',!!GU());$('#dg').close();retry();loadInv()};
+$('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHTML='<small class="er">الصق الرابط أولاً</small>';return}
+ $('#gi').innerHTML='<small>جاري الاختبار…</small>';
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=r.ok?'<small class="ok">الاتصال سليم ✓ (اضغط حفظ)</small>':'<small class="er">رد غير متوقع</small>'}
+ catch(e){$('#gi').innerHTML='<small class="er">فشل الاتصال. تأكد أن الوصول "أي شخص" وأنك نشرت نسخة جديدة</small>'}};
+$('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
+ $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">تعذّر جلب المخزون. تحقق من الرابط وتبويب "المخزون"</small>'};
+S.auto=localStorage.getItem('vin_au')?1:0;$('#gs').classList.toggle('on',!!GU());
+function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${x.c||''}${x.y?' · '+x.y:''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
+$('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
+$('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);renderH()}};
+$('#hq').onclick=()=>$('#dh').close();
+$('#dh').addEventListener('close',()=>{S.paused=!S.stream});
+$('#hc').onclick=()=>{HS([]);renderH()};
+$('#hx').onclick=()=>{const c='\ufeffVIN,التاريخ,المصدر,البلد,السنة\n'+H().map(x=>`${x.v},${new Date(x.t).toISOString()},${x.s},${x.c||''},${x.y||''}`).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='vin_history.csv';a.click()};
+$('#hp').onclick=async()=>{const u=GU();if(!u){$('#hs').textContent='اربط الشيت أولاً من ⚙';return}$('#hs').textContent='جاري التحديث…';
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=list')).json(),a=H();let n=0;
+  (r.rows||[]).forEach(x=>{const e=a.find(h=>h.v===x.vin);if(e)e.sent=1;else{a.push({v:x.vin,t:new Date(x.t).getTime()||0,s:'الشيت',y:x.year,c:x.country,sent:1});n++}});
+  a.sort((p,q)=>q.t-p.t);HS(a);renderH();$('#hs').textContent=n?`أُضيف ${n} من الشيت`:'السجل مطابق للشيت'}
+ catch(e){$('#hs').textContent='تعذّر الجلب. انشر نسخة Code.gs الجديدة'}};
 
 /* toggles */
 $('#modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.mode=m;S.reads=[];[...$('#modes').children].forEach(b=>b.classList.toggle('on',b===e.target))};
 $('#snd').onclick=e=>{S.snd=!S.snd;e.target.classList.toggle('on',!!S.snd)};
 $('#vib').onclick=e=>{S.vib=!S.vib;e.target.classList.toggle('on',!!S.vib)};
-live('');start();
+STG.addEventListener('click',async()=>{if(!S.track||S.paused)return;try{await S.track.applyConstraints({advanced:[{focusMode:'single-shot'}]});await sleep(1500);await S.track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}});
+live('');retry();loadInv();start();
 </script>
 </body>
 </html>
