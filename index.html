@@ -1,234 +1,248 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ماسح VIN السريع للجرد</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a24">
+<title>ماسح رقم الهيكل VIN</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{font-family:Tahoma,Arial,sans-serif;background:#eef1f4;color:#1f2933;margin:0;padding:10px;text-align:center}
-.card{max-width:460px;margin:0 auto 10px;background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-h2{margin:0 0 8px;font-size:17px;color:#243b53;display:flex;justify-content:space-between;align-items:center}
-.cnt{font-size:12px;background:#e6fffa;color:#276749;padding:3px 9px;border-radius:12px}
-.cam{position:relative;height:240px;background:#102a43;border-radius:10px;overflow:hidden}
-#video{width:100%;height:100%;object-fit:cover;display:block}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.box{width:94%;height:62px;border:2px solid #38a169;border-radius:6px;box-shadow:0 0 0 9999px rgba(16,42,67,.45)}
-.box.ok{border-color:#f6e05e}
-.lbl{color:#fff;font-size:12px;margin-top:8px;background:rgba(16,42,67,.85);padding:4px 10px;border-radius:5px}
-.tools{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;direction:ltr}
-.tools button{background:rgba(16,42,67,.8);color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px}
-.tools input{flex:1}
-.bar{height:5px;background:#d9e2ec;border-radius:3px;margin:6px 0;overflow:hidden}
-#bar{height:100%;width:0;background:#38a169;transition:width .2s}
-#status{font-size:13px;color:#334e68;min-height:20px;word-break:break-word;margin:4px 0}
-.row{display:flex;gap:8px;margin:6px 0}
-.btn{flex:1;padding:12px;font-size:14px;font-weight:bold;border:0;border-radius:8px;color:#fff;cursor:pointer;display:block}
-.g{background:#2f855a}.b{background:#2b6cb0}.s{background:#486581}.r{background:#c53030}.btn:disabled{opacity:.55}
-input[type=text]{width:100%;padding:11px;margin:4px 0;font-size:16px;font-weight:bold;border-radius:8px;border:1px solid #bcccdc;background:#f8fafc;text-align:center;letter-spacing:1px;text-transform:uppercase}
-#l6{font-size:26px;font-weight:bold;letter-spacing:3px;color:#c05621;min-height:34px}
-.meta{font-size:12px;color:#486581;display:flex;justify-content:space-between}
-.warn{color:#c53030;font-weight:bold;font-size:13px}
-.set{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;justify-content:center;color:#486581}
-.set select{font-size:12px}
-.li{display:flex;justify-content:space-between;font-size:13px;padding:6px 2px;border-bottom:1px solid #eef1f4;direction:ltr}
-.li b{color:#c05621}
-.vh{position:absolute;width:1px;height:1px;opacity:0}
+:root{--bg:#0b1a24;--p:#12303f;--p2:#1a4254;--ln:#2a5366;--tx:#e8f1f5;--mu:#8fb0bf;--ac:#ffb81c;--ok:#3ddc97;--er:#ff6b5b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+header b{font-size:18px;flex:1}
+#st{font-size:12px;color:var(--mu)}
+button{font:inherit;color:var(--tx);background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:9px 13px;cursor:pointer}
+button:active{background:var(--p2)}
+button.pri{background:var(--ac);color:#201500;border-color:var(--ac);font-weight:700}
+button.on{border-color:var(--ac);color:var(--ac)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;margin:0 10px;border-radius:18px}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center}
+#box{position:absolute;left:5%;right:5%;top:50%;height:80px;transform:translateY(-50%);box-shadow:0 0 0 100vmax rgba(5,12,18,.62);border-radius:8px;transition:height .25s}
+#box.wide{height:200px}
+#box i{position:absolute;width:26px;height:26px;border:4px solid var(--ac)}
+#box i:nth-child(1){top:-3px;left:-3px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+#box i:nth-child(2){top:-3px;right:-3px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+#box i:nth-child(3){bottom:-3px;left:-3px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+#box i:nth-child(4){bottom:-3px;right:-3px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+#box u{position:absolute;left:6px;right:6px;top:0;height:2px;background:var(--ac);box-shadow:0 0 14px 3px rgba(255,184,28,.7);animation:sw 1.8s ease-in-out infinite alternate}
+@keyframes sw{to{top:calc(100% - 2px)}}
+@media(prefers-reduced-motion:reduce){#box u{animation:none;top:50%}}
+#hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 4px #000;padding:0 14px}
+#go{position:absolute;inset:0;margin:auto;height:52px;width:200px}
+#side{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:8px}
+#side button{background:rgba(11,26,36,.8);width:44px;height:44px;padding:0;font-size:20px}
+#panel{padding:12px 14px 14px}
+#live{direction:ltr;display:flex;justify-content:center;gap:3px;margin-bottom:8px}
+#live span{width:calc((100vw - 28px - 51px)/17);max-width:24px;height:36px;display:grid;place-items:center;background:var(--p);border-radius:6px;font:600 17px "IBM Plex Mono",monospace;color:var(--mu)}
+#live span.f{color:var(--tx);background:var(--p2)}
+#bar{height:4px;background:var(--p);border-radius:4px;overflow:hidden;margin-bottom:10px}
+#bar div{height:100%;width:0;background:var(--ok);transition:width .25s}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.row button{white-space:nowrap;font-size:14px;padding:8px 12px}
+.zr{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mu);margin:2px 0 8px}
+.zr input{flex:1;accent-color:var(--ac)}
+dialog{width:min(560px,100%);max-width:100%;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--tx);padding:20px 18px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--ln)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.vin{direction:ltr;font:600 clamp(19px,6.3vw,30px) "IBM Plex Mono",monospace;letter-spacing:.04em;text-align:center;margin:12px 0}
+.vin s{text-decoration:none}.vin .a{color:var(--ac)}.vin .b{color:var(--tx)}.vin .c{color:var(--ok)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:10px 0 16px}
+.kv span:nth-child(odd){color:var(--mu)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{flex:1;min-width:110px}
+input.m{width:100%;direction:ltr;text-align:center;font:600 22px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;background:var(--p);border:1px solid var(--ln);border-radius:12px;color:var(--tx);padding:14px 8px}
+.hi{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.hi code{flex:1;direction:ltr;font:600 14px "IBM Plex Mono",monospace}
+small{color:var(--mu)}
+.ok{color:var(--ok)}.er{color:var(--er)}
 </style>
 </head>
 <body>
-<div class="card">
-  <h2><span>ماسح VIN للجرد</span><span class="cnt">اليوم: <span id="cnt">0</span> <span id="pend"></span></span></h2>
-  <div class="cam">
-    <video id="video" autoplay playsinline muted></video>
-    <div class="ov"><div class="box" id="box"></div><div class="lbl">ثبّت الرقم داخل المستطيل — القراءة تلقائية</div></div>
-    <div class="tools"><button id="torch" hidden>🔦</button><input type="range" id="zoom" hidden></div>
+<header><b>ماسح رقم الهيكل</b><span id="st">جاري التجهيز…</span><button id="hb">السجل</button></header>
+<div id="stage">
+  <video id="v" playsinline muted autoplay></video>
+  <div id="box"><i></i><i></i><i></i><i></i><u></u></div>
+  <div id="side"><button id="tb" hidden title="الكشاف">🔦</button><button id="sz" title="حجم المربع">⇕</button></div>
+  <div id="hint">ضع رقم الهيكل داخل المربع وثبّت الجوال</div>
+  <button id="go" class="pri">تشغيل الكاميرا</button>
+</div>
+<div id="panel">
+  <div id="live" aria-live="polite"></div>
+  <div id="bar"><div></div></div>
+  <div class="zr"><span>تكبير</span><input id="zm" type="range" min="1" max="4" step="0.1" value="1"><span id="zv">1×</span></div>
+  <div class="row" id="modes">
+    <button data-m="auto" class="on">تلقائي</button><button data-m="s">عادي</button><button data-m="sh">ضباب / غبار</button><button data-m="a">لمعان / كشاف</button><button data-m="ai">حروف فاتحة</button>
   </div>
-  <div class="bar"><div id="bar"></div></div>
-  <div id="status">جاري تشغيل الكاميرا...</div>
   <div class="row">
-    <button class="btn g" onclick="manual()">⚡ التقاط الآن</button>
-    <label class="btn s" for="photo">📷 كاميرا الموبايل</label>
-    <input type="file" id="photo" class="vh" accept="image/*" capture="environment">
+    <button id="mb" class="pri">إدخال يدوي</button><button id="ib">من صورة</button><button id="snd" class="on">🔔 صوت</button><button id="vib" class="on">📳 اهتزاز</button><button id="gs">📄 ربط Sheet</button>
   </div>
+  <input id="fi" type="file" accept="image/*" hidden>
 </div>
 
-<div class="card">
-  <div id="l6"></div>
-  <input type="text" id="vin" placeholder="رقم الهيكل (17 خانة)" maxlength="17">
-  <div class="meta"><span id="cc">الخانات: 0 / 17</span><span id="info"></span></div>
-  <div class="warn" id="dup"></div>
-  <div id="mt" style="font-size:13px;font-weight:bold;min-height:18px;margin:2px 0"></div>
-  <input type="text" id="ref" placeholder="الموقع / المرجع (اختياري)">
-  <div class="row">
-    <button class="btn b" id="sendBtn" onclick="send()">إرسال للشيت</button>
-    <button class="btn r" onclick="rescan()">مسح جديد</button>
-  </div>
-  <div class="set">
-    <label>القراءة: <select id="tail"><option value="7">آخر 7</option><option value="6">آخر 6</option><option value="0">كامل 17</option></select></label>
-    <label>الوضع: <select id="mode"><option value="smart">ذكي (Gemini)</option><option value="local">محلي (Tesseract)</option></select></label>
-    <label><input type="checkbox" id="auto"> إرسال تلقائي عند التحقق</label>
-    <label><input type="checkbox" id="sticky"> تثبيت الموقع</label>
-    <label><input type="checkbox" id="sound"> صوت</label>
-  </div>
-</div>
+<dialog id="dr"><b>تم التقاط الرقم</b><div class="vin" id="rv"></div><div class="kv" id="ri"></div>
+  <div class="acts"><button class="pri" id="again">قراءة التالي</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button></div></dialog>
+<dialog id="dm"><b>إدخال رقم الهيكل يدوياً</b><p style="margin:6px 0 12px"><small>17 خانة. الحروف I وO وQ غير مستخدمة وسيتم تصحيحها تلقائياً.</small></p>
+  <input class="m" id="mi" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="JTDKB20U123456789">
+  <p id="mc" style="text-align:center;margin:10px 0"><small>0 / 17</small></p>
+  <div class="acts"><button id="mx">إلغاء</button><button class="pri" id="mo" disabled>اعتماد</button></div></dialog>
+<dialog id="dh"><b>آخر الأرقام</b><div id="hl"></div><div class="acts" style="margin-top:14px"><button id="hx">تصدير CSV</button><button id="hc">مسح الكل</button><button id="hq">إغلاق</button></div></dialog>
 
-<div class="card">
-  <div class="row"><button class="btn s" onclick="exportCsv()">تصدير CSV</button><button class="btn s" onclick="flush()">إعادة إرسال المعلّق</button><button class="btn s" onclick="loadInv(true)">تحديث المخزون</button><button class="btn s" onclick="diag()">🛠 تشخيص</button><button class="btn s" onclick="clearH()">مسح السجل</button></div>
-  <div id="list"></div>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
-const URL_='https://script.google.com/macros/s/AKfycbzWHfARbW5XAfA82jDQgc_QK_F6ZhN1rtYuh0AVP46rKXA6cGtVT5on7YCP9Of6YMBftw/exec';
-const SECRET='غيّر_الكلمة_دي'; // لازم تطابق SECRET في Apps Script
-const $=id=>document.getElementById(id);
-let S={mode:'smart',tail:7,auto:false,sticky:true,sound:true},H=[],INV=[];
-try{S=Object.assign(S,JSON.parse(localStorage.getItem('vs_set')||'{}'));H=JSON.parse(localStorage.getItem('vs_hist')||'[]');INV=JSON.parse(localStorage.getItem('vs_inv')||'[]');}catch(_){}
-const save=()=>{try{localStorage.setItem('vs_hist',JSON.stringify(H.slice(-1500)));localStorage.setItem('vs_set',JSON.stringify(S));}catch(_){}};
-const setStatus=t=>$('status').textContent=t;
-['mode','tail'].forEach(k=>{$(k).value=S[k];$(k).onchange=e=>{S[k]=k==='tail'?+e.target.value:e.target.value;save();render();};});
-['auto','sticky','sound'].forEach(k=>{$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save();};});
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const V=$('#v'),BOX=$('#box'),STG=$('#stage');
+const L='ABCDEFGHJKLMNPRSTUVWXYZ',LV=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9],WT=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
+const YC='ABCDEFGHJKLMNPRSTVWXY123456789';
+const CT={1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',J:'اليابان',K:'كوريا الجنوبية',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا / إسبانيا',Z:'إيطاليا',Y:'السويد / فنلندا',9:'البرازيل',6:'أستراليا',M:'الهند / تايلاند / إندونيسيا',R:'تايوان'};
+const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي'};
+let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0};
+const MODES=['s','a','ai','sh'];
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 
-/* ---- VIN ---- */
-const W=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2],M={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
-function valid(v){if(!v||v.length!==17)return false;let s=0;for(let i=0;i<17;i++){const c=v[i],n=/\d/.test(c)?+c:M[c];if(n===undefined)return false;s+=n*W[i];}const r=s%11;return v[8]===(r===10?'X':String(r));}
-const fix=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/I/g,'1').replace(/[OQ]/g,'0');
-const clean=t=>fix(t).slice(0,17);
-function best(t){const s=fix(t),c=[];for(let i=0;i<=s.length-17;i++)c.push(s.slice(i,i+17));return c.find(valid)||c[0]||'';}
-const CT={J:'اليابان',K:'كوريا',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا/إسبانيا',Z:'إيطاليا',1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',9:'البرازيل',M:'الهند/تايلاند',Y:'السويد',R:'تايوان'},YC='ABCDEFGHJKLMNPRSTVWXY123456789';
-function info(v){if(v.length<10)return'';const i=YC.indexOf(v[9]);let y='';if(i>=0){y=1980+i;while(y+30<=new Date().getFullYear()+1)y+=30;y='~'+y;}return[CT[v[0]],y].filter(Boolean).join(' • ');}
-function render(){const v=$('vin').value;$('cc').textContent='الخانات: '+v.length+' / '+(S.tail||17);$('l6').textContent=v.length>=6?'آخر 6: '+v.slice(-6):'';$('info').textContent=info(v);showMatch(v);const d=H.find(h=>h.vin===v);$('dup').textContent=v.length===(S.tail||17)&&d?'⚠ اتمسحت قبل كده ('+new Date(d.t).toLocaleString('ar-EG')+')':'';}
-$('vin').oninput=function(){this.value=this.value.replace(/[^A-HJ-NPR-Z0-9]/gi,'').toUpperCase().slice(0,17);render();};
+const ck=v=>{let s=0;for(let i=0;i<17;i++){const c=v[i],x=/\d/.test(c)?+c:LV[L.indexOf(c)];if(x==null||isNaN(x))return false;s+=x*WT[i]}const r=s%11;return v[8]===(r===10?'X':String(r))};
+const okv=v=>/^[A-HJ-NPR-Z0-9]{17}$/.test(v);
+const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0);
+function info(v){const i=YC.indexOf(v[9]);let y=i<0?null:2010+i;if(y&&y>new Date().getFullYear()+1)y-=30;
+ return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
+function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
 
-/* ---- مطابقة المخزون ---- */
-const esc=t=>String(t).replace(/</g,'&lt;'),fit=v=>S.tail?v.slice(-S.tail):v,setV=t=>{$('vin').value=t;render();};
-function match(t){const n=t.length,a=INV.map(d=>({d,s:fix(d).slice(-n)})),ex=a.filter(x=>x.s===t);
-  if(ex.length)return{type:'exact',list:ex};
-  const nr=a.filter(x=>x.s.length===n&&[...x.s].filter((c,i)=>c!==t[i]).length===1);
-  return{type:nr.length?'near':'none',list:nr};}
-const exactOne=v=>S.tail&&INV.length&&v.length===S.tail&&(m=>m.type==='exact'&&m.list.length===1)(match(v));
-function showMatch(v){const m=$('mt');m.style.color='#276749';m.innerHTML='';
-  if(!S.tail||!INV.length||v.length!==S.tail)return;
-  const r=match(v);
-  if(r.type==='exact'){if(r.list.length===1)m.innerHTML='✅ مطابق للمخزون: '+esc(r.list[0].d);else{m.style.color='#c05621';m.innerHTML='⚠ '+r.list.length+' سيارات بنفس الأرقام — استخدم آخر 7';}}
-  else if(r.type==='near'){m.style.color='#c05621';m.innerHTML='❓ مش مطابق — تقصد <u onclick="setV(\''+r.list[0].s+'\')">'+r.list[0].s+'</u> ؟'+(r.list.length>1?' (+'+(r.list.length-1)+')':'');}
-  else{m.style.color='#c53030';m.textContent='❌ مش موجود في المخزون';}}
-async function loadInv(manual){try{const r=await fetch(URL_+'?action=list&token='+encodeURIComponent(SECRET)),d=JSON.parse(await r.text());if(d.error)throw Error(d.error);INV=d.items||[];try{localStorage.setItem('vs_inv',JSON.stringify(INV));}catch(_){}render();if(manual)setStatus('تم تحديث المخزون: '+INV.length+' سيارة');}catch(e){if(manual)setStatus('تعذّر تحديث المخزون: '+e.message);}}
+/* camera */
+async function start(){
+ try{
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  S.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  V.srcObject=S.stream;await V.play();S.track=S.stream.getVideoTracks()[0];
+  const cp=S.track.getCapabilities?S.track.getCapabilities():{};
+  try{await S.track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  $('#tb').hidden=!cp.torch;
+  S.hz=!!cp.zoom;const z=$('#zm');if(S.hz){z.min=cp.zoom.min;z.max=Math.min(cp.zoom.max,10);z.step=cp.zoom.step||.1;z.value=cp.zoom.min}
+  $('#go').hidden=true;S.paused=false;
+  if(!S.ready)loadOCR();
+ }catch(e){$('#hint').textContent='تعذّر تشغيل الكاميرا. تأكد من السماح بالكاميرا وفتح الصفحة عبر https.';$('#go').hidden=false;$('#go').textContent='إعادة المحاولة'}
+}
+$('#go').onclick=start;
+$('#tb').onclick=async e=>{S.torch=!S.torch;try{await S.track.applyConstraints({advanced:[{torch:S.torch}]})}catch(x){}e.currentTarget.classList.toggle('on',S.torch)};
+$('#zm').oninput=async e=>{const z=+e.target.value;$('#zv').textContent=z.toFixed(1)+'×';
+ if(S.hz){try{await S.track.applyConstraints({advanced:[{zoom:z}]})}catch(x){}}else{S.dz=z;V.style.transform=`scale(${z})`}};
+$('#sz').onclick=()=>{S.wide=!S.wide;BOX.classList.toggle('wide',!!S.wide);S.psm=S.wide?'6':'7';S.reads=[];if(S.w)S.w.setParameters({tessedit_pageseg_mode:S.psm})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=true;else if(S.stream&&!$('#dr').open)S.paused=false});
 
-async function diag(){setStatus('تشخيص الاتصال...');
-  try{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping',token:SECRET})});
-    const t=await r.text();let d={};try{d=JSON.parse(t);}catch(_){}
-    setStatus(d.ok?'✓ السكربت متحدّث وشغّال':'⚠ السكربت مش بيفهم ping (غالباً doPost ما اتحدّثش) — رده: '+t.slice(0,150));
-  }catch(e){setStatus('✗ مفيش اتصال بالسكربت: '+e.message+' — راجع النشر (Anyone) والرابط');}}
+/* OCR engine */
+async function loadOCR(){
+ try{
+  S.w=await Tesseract.createWorker('eng',1,{langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int',logger:m=>{if(m.status&&m.progress!=null&&!S.ready)$('#st').textContent='تحميل المحرك '+Math.round(m.progress*100)+'%'}});
+  await S.w.setParameters({tessedit_char_whitelist:L+'0123456789',tessedit_pageseg_mode:S.psm,preserve_interword_spaces:'0'});
+  S.ready=true;$('#st').textContent='جاهز';
+  try{S.bd=window.BarcodeDetector?new BarcodeDetector({formats:['code_39','code_128','data_matrix','qr_code']}):null}catch(e){S.bd=null}
+  loop();
+ }catch(e){$('#st').textContent='تعذّر تحميل المحرك (تحقق من الإنترنت)'}
+}
+function prep(src,sx,sy,sw,sh,mode,W){
+ const H=Math.max(48,Math.round(W*sh/sw));cv.width=W;cv.height=H;cx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
+ const d=cx.getImageData(0,0,W,H),p=d.data,n=W*H,g=new Float32Array(n),h=new Uint32Array(256);
+ for(let i=0,j=0;j<n;i+=4,j++){const v=.299*p[i]+.587*p[i+1]+.114*p[i+2];g[j]=v;h[v|0]++}
+ let lo=0,hi=255,a=0;while(lo<254&&a+h[lo]<n*.02)a+=h[lo++];a=0;while(hi>1&&a+h[hi]<n*.02)a+=h[hi--];
+ const k=255/Math.max(30,hi-lo);for(let j=0;j<n;j++)g[j]=Math.min(255,Math.max(0,(g[j]-lo)*k));
+ if(mode==='sh'){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x,b=(o[j-1]+o[j+1]+o[j-W]+o[j+W]+o[j])/5;g[j]=Math.min(255,Math.max(0,o[j]+1.6*(o[j]-b)))}}
+ if(mode==='a'||mode==='ai'){const I=new Float64Array((W+1)*(H+1)),W1=W+1;
+  for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){r+=g[y*W+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+r}}
+  const R=Math.max(8,H>>2);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1),
+   m=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0)),b=g[y*W+x]<m-9?0:255;g[y*W+x]=mode==='ai'?255-b:b}}
+ for(let i=0,j=0;j<n;i+=4,j++){p[i]=p[i+1]=p[i+2]=g[j];p[i+3]=255}
+ cx.putImageData(d,0,0);return cv}
+function cands(t){const out=[];t.toUpperCase().split(/\n/).forEach(l=>{
+ const s=l.replace(/[^A-Z0-9]/g,'').replace(/[OQ]/g,'0').replace(/I/g,'1');
+ if(s.length>=17){let b=null;for(let i=0;i+17<=s.length;i++){const w=s.slice(i,i+17),c=score(w);if(!b||c>b.c)b={s:w,c}}out.push(b)}
+ else if(s.length>=8)out.push({s,c:0,part:1})});return out}
 
-/* ---- صوت ---- */
-function beep(ok){if(!S.sound)return;try{const a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?880:300;g.gain.value=.15;o.start();o.stop(a.currentTime+(ok?.12:.3));}catch(_){}}
-
-/* ---- الكاميرا ---- */
-const video=$('video');let track,scanning=true,inflight=false,bd=null,bdBusy=false,prev=null,steady=0,maxSh=1,needMove=false,lastReq=0,votes={};
-async function cam(){
+/* live loop */
+function crop(){
+ const sr=STG.getBoundingClientRect(),br=BOX.getBoundingClientRect(),vw=V.videoWidth,vh=V.videoHeight;
+ const sc=Math.max(sr.width/vw,sr.height/vh),ox=(sr.width-vw*sc)/2,oy=(sr.height-vh*sc)/2,cxs=sr.width/2,cys=sr.height/2,z=S.hz?1:S.dz;
+ const m=(x,y)=>[((cxs+(x-cxs)/z)-ox)/sc,((cys+(y-cys)/z)-oy)/sc];
+ const[a,b]=m(br.left-sr.left,br.top-sr.top),[c,d]=m(br.right-sr.left,br.bottom-sr.top);
+ return[Math.max(0,a),Math.max(0,b),Math.min(vw,c)-Math.max(0,a),Math.min(vh,d)-Math.max(0,b)]}
+async function loop(){
+ while(true){
+  if(S.paused||!V.videoWidth){await sleep(200);continue}
   try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    video.srcObject=st;track=st.getVideoTracks()[0];
-    const cap=track.getCapabilities?track.getCapabilities():{};
-    try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(_){}
-    if(cap.torch){$('torch').hidden=false;let on=false;$('torch').onclick=()=>{on=!on;track.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});};}
-    if(cap.zoom){const z=$('zoom');z.min=cap.zoom.min;z.max=cap.zoom.max;z.step=cap.zoom.step||.1;z.value=cap.zoom.min;z.hidden=false;z.oninput=()=>track.applyConstraints({advanced:[{zoom:+z.value}]}).catch(()=>{});}
-    if('BarcodeDetector' in window)try{bd=new BarcodeDetector({formats:['code_39','code_128','data_matrix','qr_code']});}catch(_){}
-    if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
-    setStatus('جاهز — وجّه الكاميرا على رقم الهيكل');setInterval(tick,220);
-  }catch(e){setStatus('الكاميرا مش شغالة — استخدم زر كاميرا الموبايل أو اكتب الرقم');}
+   const[sx,sy,sw,sh]=crop();S.tick++;
+   if(S.bd&&S.tick%3===0){const r=await S.bd.detect(V);for(const b of r){let s=(b.rawValue||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length===18&&s[0]==='I')s=s.slice(1);if(okv(s)){return void done(s,'باركود'),loop()}}}
+   const mode=S.mode==='auto'?MODES[S.tick%MODES.length]:S.mode;
+   const c=prep(V,sx,sy,sw,sh,mode,S.wide?1100:900);
+   const{data}=await S.w.recognize(c);
+   handle(cands(data.text),data.confidence);
+  }catch(e){await sleep(300)}
+  await sleep(40);
+ }}
+function handle(cs,conf){
+ const now=Date.now();if(now-S.last>3500)S.reads=[];
+ let best=null;cs.forEach(c=>{if(!best||(!c.part&&(best.part||c.c>best.c)))best=c});
+ if(!best){live('');return}
+ if(best.part){live(best.s);return}
+ S.last=now;S.reads.push({s:best.s,w:.3+conf/100,t:now});S.reads=S.reads.slice(-8);
+ const f=[];let ag=0;for(let i=0;i<17;i++){const m={};let tot=0;S.reads.forEach(r=>{m[r.s[i]]=(m[r.s[i]]||0)+r.w;tot+=r.w});let b='',bw=0;for(const k in m)if(m[k]>bw){bw=m[k];b=k}f.push(b);ag+=bw/tot}
+ const fs=f.join(''),a=ag/17,ex=S.reads.filter(r=>r.s===fs).length,cko=ck(fs);
+ live(fs);$('#bar div').style.width=Math.min(100,(ex+(cko?1:0))/3*100)+'%';
+ if((cko&&S.reads.length>=2&&a>.8)||ex>=3||(ex>=2&&a>.9))done(fs,'كاميرا');
 }
-function grab(maxW,hf){const vw=video.videoWidth,vh=video.videoHeight,cw=vw*.94,ch=vh*hf,c=document.createElement('canvas'),k=Math.min(1,maxW/cw);c.width=Math.round(cw*k);c.height=Math.round(ch*k);c.getContext('2d').drawImage(video,vw*.03,(vh-ch)/2,cw,ch,0,0,c.width,c.height);return c;}
-const an=document.createElement('canvas');an.width=160;an.height=40;const ax=an.getContext('2d',{willReadFrequently:true});
-function analyze(){
-  const vw=video.videoWidth,vh=video.videoHeight;ax.drawImage(video,vw*.03,vh*.35,vw*.94,vh*.3,0,0,160,40);
-  const d=ax.getImageData(0,0,160,40).data,g=new Float32Array(6400);
-  for(let i=0;i<6400;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
-  let sh=0,df=0;
-  for(let y=1;y<39;y++)for(let x=1;x<159;x++){const i=y*160+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-160]-g[i+160];sh+=l*l;}
-  sh/=6000;
-  if(prev){for(let i=0;i<6400;i+=3)df+=Math.abs(g[i]-prev[i]);df/=2134;}else df=99;
-  prev=g;return{df,sh};
-}
-function tick(){
-  if(!scanning||!video.videoWidth)return;
-  const{df,sh}=analyze();maxSh=Math.max(sh,maxSh*.97);
-  if(df>14)needMove=false;
-  const local=S.mode==='local',ok=df<8&&sh>15&&sh>maxSh*.5;
-  steady=ok?steady+1:0;$('bar').style.width=Math.min(100,steady/(local?2:4)*100)+'%';$('box').classList.toggle('ok',ok);
-  if(bd&&!bdBusy&&!inflight){bdBusy=true;bd.detect(grab(1100,.5)).then(r=>{for(const x of r){const v=clean(x.rawValue);if(v.length===17){lock(fit(v),'باركود ✓');break;}}}).catch(()=>{}).finally(()=>bdBusy=false);}
-  if(!inflight&&steady>=(local?2:4)&&(local||!needMove)&&Date.now()-lastReq>(local?500:2500))read(grab(1400,.4),'live');
-}
-function manual(){if(!video.videoWidth)return setStatus('الكاميرا لسه مجهزتش');read(grab(1600,.45),'manual');}
+function live(s){const L=$('#live');if(!L.children.length)for(let i=0;i<17;i++)L.appendChild(document.createElement('span'));
+ [...L.children].forEach((e,i)=>{e.textContent=s[i]||'·';e.className=s[i]?'f':''});if(!s)$('#bar div').style.width='0'}
 
-/* ---- القراءة ---- */
-async function remote(c){
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
-  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ocr',token:SECRET,image:c.toDataURL('image/jpeg',.85).split(',')[1]}),signal:ctl.signal});
-  clearTimeout(t);const tx=await r.text();window.lastRaw=tx;const d=JSON.parse(tx);if(d.error)throw Error(d.error);return d.vin;
-}
-let tw;
-async function local(c){
-  if(!window.Tesseract)await new Promise((a,b)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=a;s.onerror=b;document.head.appendChild(s);});
-  if(!tw){tw=await Tesseract.createWorker('eng');await tw.setParameters({tessedit_char_whitelist:'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',tessedit_pageseg_mode:'7'});}
-  return (await tw.recognize(c)).data.text;
-}
-async function read(c,src){
-  inflight=true;lastReq=Date.now();needMove=true;setStatus('جاري القراءة...');
-  try{
-    const N=S.tail||17;
-    if(S.mode==='local'&&src!=='photo'){
-      const raw=await local(c),v=N===17?best(raw):fix(raw).slice(-N);
-      if(v.length===N){if((N===17&&valid(v))||(votes[v]=(votes[v]||0)+1)>=(N===17?3:2))lock(v,'قراءة محلية'+(N===17&&valid(v)?' ✓':' — راجع'));else setStatus('بتأكد من القراءة...');}
-    }else{
-      const raw=fix(await remote(c)),v=N===17?raw.slice(0,17):raw.slice(-N);
-      if(v.length===N)lock(v,N===17?(valid(v)?'تم التحقق ✓':'راجع الأحرف (check digit)'):'تمت القراءة');
-      else{setStatus('قرأت: '+(raw||'—')+' ('+raw.length+' خانة) — رد السكربت: '+String(window.lastRaw).slice(0,150));beep(false);}
-    }
-  }catch(e){
-    try{setStatus('السكربت مش متاح ('+e.message+') — بقرأ محلياً...');const N=S.tail||17,raw=await local(c),v=N===17?best(raw):fix(raw).slice(-N);if(v.length===N)lock(v,'قراءة محلية — راجع');else setStatus('فشلت القراءة — جرّب تاني');}
-    catch(_){setStatus('فشلت القراءة — اكتب الرقم يدوياً');}
-  }
-  inflight=false;
-}
-function lock(v,label){
-  scanning=false;votes={};$('vin').value=v;render();$('bar').style.width='100%';
-  const dup=H.some(h=>h.vin===v);
-  setStatus(label+(dup?' — مكررة!':' — راجع ثم أرسل'));beep(!dup);if(navigator.vibrate)navigator.vibrate(dup?[80,60,80]:80);
-  if(S.auto&&(valid(v)||exactOne(v))&&!dup)send();
-}
-function rescan(){$('vin').value='';render();scanning=true;steady=0;needMove=true;votes={};$('bar').style.width='0';setStatus('جاهز — وجّه الكاميرا على رقم الهيكل');}
-$('photo').onchange=async function(){
-  const f=this.files[0];this.value='';if(!f)return;
-  try{const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);await read(c,'photo');}
-  catch(_){setStatus('تعذّر فتح الصورة');}
-};
+/* result */
+function beep(){if(S.vib&&navigator.vibrate)navigator.vibrate([60,40,60]);if(!S.snd)return;try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=1040;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.14)}catch(e){}}
+function done(v,src){S.paused=true;S.reads=[];S.cur=v;beep();hist(v,src);show(v)}
+function show(v){const i=info(v);$('#rv').innerHTML=fmt(v);
+ $('#ri').innerHTML=`<span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة</span><span>${i.m}</span>`:''}<span>سنة الطراز</span><span>${i.y||'غير محدد'}</span><span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق — شائع في غير المركبات الأمريكية، راجع الأرقام'}</span>`;
+ $('#dr').showModal()}
+$('#again').onclick=()=>{$('#dr').close();live('');S.paused=false};
+$('#dr').addEventListener('close',()=>{if(S.stream&&S.ready&&!$('#dm').open)S.paused=false});
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.cur);$('#cp').textContent='تم النسخ ✓'}catch(e){}setTimeout(()=>$('#cp').textContent='نسخ',1500)};
+$('#wa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('رقم الهيكل: '+S.cur),'_blank');
+$('#sh').onclick=()=>{if(navigator.share)navigator.share({text:'رقم الهيكل: '+S.cur}).catch(()=>{});else $('#cp').click()};
 
-/* ---- الإرسال والسجل ---- */
-const post=r=>fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({vin:r.vin,ref:r.ref,token:SECRET,time:new Date(r.t).toISOString()})});
-function send(){
-  const v=$('vin').value;if(!v)return setStatus('صوّر الرقم أو اكتبه أولاً');
-  const need=S.tail||17;if(v.length!==need&&!confirm('الرقم '+v.length+' خانة فقط (المطلوب '+need+'). تبعته برضه؟'))return;
-  const r={vin:v,ref:$('ref').value.trim(),t:Date.now(),sent:false};H.push(r);
-  post(r).then(()=>{r.sent=true;save();ui();setStatus('تم الحفظ: '+v);}).catch(()=>{save();ui();setStatus('محفوظ محلياً — هيتبعت لما النت يرجع');});
-  if(!S.sticky)$('ref').value='';rescan();ui();
-}
-async function flush(){for(const r of H.filter(x=>!x.sent)){try{await post(r);r.sent=true;}catch(_){break;}}save();ui();}
-window.addEventListener('online',flush);
-const sameDay=t=>new Date(t).toDateString()===new Date().toDateString();
-function ui(){
-  const td=H.filter(h=>sameDay(h.t)),p=H.filter(h=>!h.sent).length;
-  $('cnt').textContent=td.length;$('pend').textContent=p?'• معلّق '+p:'';
-  $('list').innerHTML=td.slice(-10).reverse().map(h=>`<div class="li"><span>${h.sent?'✓':'⏳'} ${new Date(h.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span>${h.vin.slice(0,-6)}<b>${h.vin.slice(-6)}</b>${h.ref?' · '+h.ref.replace(/</g,'&lt;'):''}</span></div>`).join('')||'<div class="meta">لسه مفيش قراءات النهاردة</div>';
-}
-function exportCsv(){
-  const rows=['VIN,Ref,Time,Sent'].concat(H.map(h=>[h.vin,'"'+(h.ref||'').replace(/"/g,'""')+'"',new Date(h.t).toISOString(),h.sent?1:0].join(',')));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));a.download='vin_log_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
-}
-function clearH(){if(confirm('مسح كل السجل المحلي؟ (مش بيمسح الشيت)')){H=[];save();ui();render();}}
+/* manual */
+const mi=$('#mi');
+$('#mb').onclick=()=>{S.paused=true;mi.value='';upd();$('#dm').showModal();setTimeout(()=>mi.focus(),50)};
+function upd(){mi.value=mi.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');const v=mi.value,ok=v.length===17;
+ $('#mc').innerHTML=`<small>${v.length} / 17</small>`+(ok?` <small class="${ck(v)?'ok':'er'}">${ck(v)?'· رقم التحقق مطابق':'· رقم التحقق غير مطابق'}</small>`:'');$('#mo').disabled=!ok}
+mi.oninput=upd;
+$('#mx').onclick=()=>{$('#dm').close();S.paused=!S.stream};
+$('#mo').onclick=()=>{$('#dm').close();S.cur=mi.value;hist(S.cur,'يدوي');show(S.cur)};
 
-ui();render();cam();flush();loadInv();
+/* image */
+$('#ib').onclick=()=>$('#fi').click();
+$('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.ready){if(!S.ready)$('#st').textContent='المحرك لم يجهز بعد';return}
+ $('#st').textContent='جاري قراءة الصورة…';S.paused=true;
+ try{const bm=await createImageBitmap(f);let best=null;await S.w.setParameters({tessedit_pageseg_mode:'11'});
+  for(const m of MODES){const{data}=await S.w.recognize(prep(bm,0,0,bm.width,bm.height,m,1600));cands(data.text).forEach(c=>{if(!c.part&&(!best||c.c>best.c))best=c});if(best&&best.c>=10)break}
+  await S.w.setParameters({tessedit_pageseg_mode:S.psm});
+  if(best){$('#st').textContent='جاهز';done(best.s,'صورة')}else{$('#st').textContent='لم يُعثر على رقم، جرّب صورة أقرب وأوضح';S.paused=!S.stream}
+ }catch(x){$('#st').textContent='تعذّرت قراءة الصورة';S.paused=!S.stream}e.target.value=''};
+
+/* history */
+const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e){return[]}};
+const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,200)))}catch(e){}};
+function hist(v,src){const a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src});HS(a);sendGS(v,src)}
+const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
+function sendGS(v,src){const u=GU();if(!u)return;const i=info(v);
+ fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck})}).catch(()=>{})}
+$('#gs').onclick=()=>{const u=prompt('الصق رابط Web App من Apps Script (اتركه فارغاً للإلغاء)',GU());if(u===null)return;try{localStorage.setItem('vin_gs',u.trim())}catch(e){}$('#gs').classList.toggle('on',!!u.trim())};
+$('#gs').classList.toggle('on',!!GU());
+$('#hb').onclick=()=>{S.paused=true;const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><code>${x.v}</code><small>${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. أي رقم تلتقطه يُحفظ هنا.</small></p>';$('#dh').showModal()};
+$('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);$('#hb').click()}};
+$('#hq').onclick=()=>{$('#dh').close();S.paused=!S.stream};
+$('#hc').onclick=()=>{HS([]);$('#hb').click()};
+$('#hx').onclick=()=>{const c='\ufeffVIN,التاريخ,المصدر\n'+H().map(x=>`${x.v},${new Date(x.t).toISOString()},${x.s}`).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='vin_history.csv';a.click()};
+
+/* toggles */
+$('#modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.mode=m;S.reads=[];[...$('#modes').children].forEach(b=>b.classList.toggle('on',b===e.target))};
+$('#snd').onclick=e=>{S.snd=!S.snd;e.target.classList.toggle('on',!!S.snd)};
+$('#vib').onclick=e=>{S.vib=!S.vib;e.target.classList.toggle('on',!!S.vib)};
+live('');start();
 </script>
 </body>
 </html>
