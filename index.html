@@ -76,7 +76,7 @@ small{color:var(--mu)}
   <div id="bar"><div></div></div>
   <div class="zr"><span>تكبير</span><input id="zm" type="range" min="1" max="4" step="0.1" value="1"><span id="zv">1×</span></div>
   <div class="row" id="modes">
-    <button data-m="auto" class="on">تلقائي</button><button data-m="s">عادي</button><button data-m="si">عادي معكوس</button><button data-m="sh">ضباب / غبار</button><button data-m="a">لمعان / كشاف</button><button data-m="ai">حروف فاتحة (ليل)</button>
+    <button data-m="auto" class="on">تلقائي</button><button data-m="s">عادي</button><button data-m="si">عادي معكوس</button><button data-m="m">تنظيف غبار</button><button data-m="sh">ضباب / غبار</button><button data-m="a">لمعان / كشاف</button><button data-m="ai">حروف فاتحة (ليل)</button>
   </div>
   <div class="row">
     <button id="mb" class="pri">إدخال يدوي</button><button id="ib">من صورة</button><button id="snd" class="on">🔔 صوت</button><button id="vib" class="on">📳 اهتزاز</button>
@@ -106,15 +106,17 @@ const V=$('#v'),BOX=$('#box'),STG=$('#stage');
 const L='ABCDEFGHJKLMNPRSTUVWXYZ',LV=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9],WT=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
 const YC='ABCDEFGHJKLMNPRSTVWXY123456789';
 const CT={1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',J:'اليابان',K:'كوريا الجنوبية',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا / إسبانيا',Z:'إيطاليا',Y:'السويد / فنلندا',9:'البرازيل',6:'أستراليا',M:'الهند / تايلاند / إندونيسيا',R:'تايوان'};
-const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)'};
+const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)',MK:'ميتسوبيشي (تايلاند)'};
 let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0,inv:[],lum:99,auto:0};
-const MODES=['s','a','sh','x'];
+const MODES=['s','m','sh','a','x'];
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 const nz=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 const ck=v=>{let s=0;for(let i=0;i<17;i++){const c=v[i],x=/\d/.test(c)?+c:LV[L.indexOf(c)];if(x==null||isNaN(x))return false;s+=x*WT[i]}const r=s%11;return v[8]===(r===10?'X':String(r))};
 const okv=v=>/^[A-HJ-NPR-Z0-9]{17}$/.test(v);
-const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0);
+const WM=new Set('JT JN JH JM JS JF KM KN KL WV WB WD WA 1G 1F 1C 1H 1N 2T 3N 3H 3K 4T 5N 5Y 5X 5T 5U 5L JA JD JK JL MR MK MM MA ME MH MN LV LJ LS LG LH LF LB LD LE LM LN LP LR LT LU LW LX LZ LC LK LL SA SJ SH SB VF ZA ZF TM XT NM 9B 7A'.split(' '));
+const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0)+(WM.has(w.slice(0,2))?3:0);
+function med3(g,W,H){const o=g.slice(),a=new Float32Array(9);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let k=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)a[k++]=o[(y+dy)*W+x+dx];a.sort();g[y*W+x]=a[4]}}
 function info(v){const i=YC.indexOf(v[9]);let y=null;if(i>=0){const a=2010+i,b=a-30;y=a>new Date().getFullYear()+1?String(b):`${a} أو ${b}`}
  return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
 function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
@@ -169,6 +171,7 @@ function prep(src,sx,sy,sw,sh,mode,W){
  let lo=0,hi=255,a=0;while(lo<254&&a+h[lo]<n*.02)a+=h[lo++];a=0;while(hi>1&&a+h[hi]<n*.02)a+=h[hi--];
  const k=255/Math.max(30,hi-lo);for(let j=0;j<n;j++)g[j]=Math.min(255,Math.max(0,(g[j]-lo)*k));
  if(inv)for(let j=0;j<n;j++)g[j]=255-g[j];
+ if(mode==='m'||mode==='sh')med3(g,W,H);
  if(mode==='sh'){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x,b=(o[j-1]+o[j+1]+o[j-W]+o[j+W]+o[j])/5;g[j]=Math.min(255,Math.max(0,o[j]+1.6*(o[j]-b)))}}
  if(mode==='a'||mode==='ai'){const I=new Float64Array((W+1)*(H+1)),W1=W+1;
   for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){r+=g[y*W+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+r}}
@@ -198,11 +201,12 @@ async function loop(){
   try{
    const[sx,sy,sw,sh]=crop();S.tick++;
    if(S.bd&&S.tick%3===0){const r=await S.bd.detect(V);for(const b of r){let s=nz(b.rawValue);if(s.length===18&&s[0]==='I')s=s.slice(1);if(okv(s)){done(s,'باركود');break}}if(S.paused){await sleep(300);continue}}
-   const mode=S.mode==='auto'?MODES[S.tick%MODES.length]:S.mode;
-   const c=prep(V,sx,sy,sw,sh,mode,S.wide?1100:900);
-   const{data}=await S.w.recognize(c);
+   const ord=S.mode==='auto'?[0,1,2].map(i=>MODES[(S.tick+i)%MODES.length]):[S.mode];let bs=null,cf=0;
+   for(const mode of ord){const{data}=await S.w.recognize(prep(V,sx,sy,sw,sh,mode,S.wide?1100:900));
+    cands(data.text).forEach(x=>{if(!bs||(!x.part&&(bs.part||x.c>bs.c))){bs=x;cf=data.confidence}});
+    if(bs&&!bs.part&&bs.c>=5)break}
    if(S.lum<45&&!S.torch&&!$('#tb').hidden)$('#hint').textContent='الإضاءة ضعيفة، شغّل الكشاف 🔦 وقرّب الجوال';else $('#hint').textContent='ضع رقم الهيكل داخل المربع وثبّت الجوال';
-   handle(cands(data.text),data.confidence);
+   handle(bs?[bs]:[],cf);
   }catch(e){await sleep(300)}
   await sleep(40);
  }}
@@ -210,7 +214,7 @@ function handle(cs,conf){
  const now=Date.now();if(now-S.last>3500)S.reads=[];
  let best=null;cs.forEach(c=>{if(!best||(!c.part&&(best.part||c.c>best.c)))best=c});
  if(!best){if(now-S.last>1500)live('');return}
- if(best.part||best.c<3){live(best.s);return}
+ if(best.part||(best.c<5&&!mt(best.s,true))){live(best.part?best.s:'');return}
  S.last=now;S.reads.push({s:best.s,w:.3+conf/100,t:now});S.reads=S.reads.slice(-8);
  const f=[];let ag=0;for(let i=0;i<17;i++){const m={};let tot=0;S.reads.forEach(r=>{m[r.s[i]]=(m[r.s[i]]||0)+r.w;tot+=r.w});let b='',bw=0;for(const k in m)if(m[k]>bw){bw=m[k];b=k}f.push(b);ag+=bw/tot}
  const fs=f.join(''),a=ag/17,ex=S.reads.filter(r=>r.s===fs).length,cko=ck(fs);
@@ -255,9 +259,9 @@ $('#ib').onclick=()=>$('#fi').click();
 $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.ready){if(!S.ready)$('#st').textContent='المحرك لم يجهز بعد';return}
  $('#st').textContent='جاري قراءة الصورة…';S.paused=true;
  try{const bm=await createImageBitmap(f);let best=null;await S.w.setParameters({tessedit_pageseg_mode:'11'});
-  for(const m of MODES){const{data}=await S.w.recognize(prep(bm,0,0,bm.width,bm.height,m,1600));cands(data.text).forEach(c=>{if(!c.part&&(!best||c.c>best.c))best=c});if(best&&best.c>=10)break}
+  o:for(const ps of['11','6']){await S.w.setParameters({tessedit_pageseg_mode:ps});for(const m of MODES){const{data}=await S.w.recognize(prep(bm,0,0,bm.width,bm.height,m,1600));cands(data.text).forEach(c=>{if(!c.part&&(!best||c.c>best.c))best=c});if(best&&best.c>=5)break o}}
   await S.w.setParameters({tessedit_pageseg_mode:S.psm});
-  if(best){$('#st').textContent='جاهز';S.auto=0;done(best.s,'صورة')}else{$('#st').textContent='لم يُعثر على رقم، جرّب صورة أقرب وأوضح';S.paused=!S.stream}
+  if(best&&best.c>=3){$('#st').textContent='جاهز';S.auto=0;done(best.s,'صورة')}else{$('#st').textContent='لم يُعثر على رقم، جرّب صورة أقرب وأوضح';S.paused=!S.stream}
  }catch(x){$('#st').textContent='تعذّرت قراءة الصورة';S.paused=!S.stream}e.target.value=''};
 
 /* history + sheet */
