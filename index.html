@@ -117,7 +117,7 @@ const ck=v=>{let s=0;for(let i=0;i<17;i++){const c=v[i],x=/\d/.test(c)?+c:LV[L.i
 const okv=v=>/^[A-HJ-NPR-Z0-9]{17}$/.test(v);
 const WM=new Set('JT JN JH JM JS JF KM KN KL WV WB WD WA 1G 1F 1C 1H 1N 2T 3N 3H 3K 4T 5N 5Y 5X 5T 5U 5L JA JD JK JL MR MK MM MA ME MH MN LV LJ LS LG LH LF LB LD LE LM LN LP LR LT LU LW LX LZ LC LK LL SA SJ SH SB VF ZA ZF TM XT NM 9B 7A'.split(' '));
 const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0)+(WM.has(w.slice(0,2))?3:0);
-function med3(g,W,H){const o=g.slice(),a=new Float32Array(9);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let k=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)a[k++]=o[(y+dy)*W+x+dx];a.sort();g[y*W+x]=a[4]}}
+function med3(g,W,H){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x;g[j]=(o[j-W-1]+o[j-W]+o[j-W+1]+o[j-1]+o[j]+o[j+1]+o[j+W-1]+o[j+W]+o[j+W+1])/9}}
 function info(v){const i=YC.indexOf(v[9]);let y=null;if(i>=0){const a=2010+i,b=a-30;y=a>new Date().getFullYear()+1?String(b):`${a} أو ${b}`}
  return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
 function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
@@ -155,13 +155,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)S.paused=tr
 
 /* OCR engine */
 async function loadOCR(){
+ try{S.td=window.TextDetector?new TextDetector():null}catch(e){S.td=null}
+ if(S.td&&!S.looping){S.looping=1;S.ready=true;$('#st').textContent='جاهز (محرك الجهاز)';loop()}
  try{
   S.w=await Tesseract.createWorker('eng',1,{langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int',logger:m=>{if(m.status&&m.progress!=null&&!S.ready)$('#st').textContent='تحميل المحرك '+Math.round(m.progress*100)+'%'}});
   await S.w.setParameters({tessedit_char_whitelist:L+'0123456789',tessedit_pageseg_mode:S.psm,preserve_interword_spaces:'0'});
   S.ready=true;$('#st').textContent='جاهز';
   try{S.bd=window.BarcodeDetector?new BarcodeDetector({formats:['code_39','code_128','data_matrix','qr_code']}):null}catch(e){S.bd=null}
-  loop();
- }catch(e){$('#st').textContent='تعذّر تحميل المحرك (تحقق من الإنترنت)'}
+  if(!S.looping){S.looping=1;loop()}
+ }catch(e){$('#st').textContent=S.td?'جاهز (محرك الجهاز)':'تعذّر تحميل المحرك (تحقق من الإنترنت)'}
 }
 function prep(src,sx,sy,sw,sh,mode,W){
  const H=Math.max(48,Math.round(W*sh/sw));cv.width=W;cv.height=H;cx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
@@ -203,8 +205,12 @@ async function loop(){
   try{
    const[sx,sy,sw,sh]=crop();S.tick++;
    if(S.bd&&S.tick%3===0){const r=await S.bd.detect(V);for(const b of r){let s=nz(b.rawValue);if(s.length===18&&s[0]==='I')s=s.slice(1);if(okv(s)){done(s,'باركود');break}}if(S.paused){await sleep(300);continue}}
-   const ord=S.mode==='auto'?[0,1,2].map(i=>MODES[(S.tick+i)%MODES.length]):[S.mode];let bs=null,cf=0;
-   for(const mode of ord){const{data}=await S.w.recognize(prep(V,sx,sy,sw,sh,mode,S.wide?1100:900));
+   if(S.td){try{const x0=Math.max(0,sx-sw*.05),y0=Math.max(0,sy-sh*.3),bm=await createImageBitmap(V,x0,y0,Math.min(V.videoWidth-x0,sw*1.1),Math.min(V.videoHeight-y0,sh*1.6));
+    const rs=await S.td.detect(bm);if(bm.close)bm.close();const cs=cands(rs.map(q=>q.rawValue).join('\n'));
+    if(cs.length||!S.w){handle(cs,95);await sleep(50);continue}}catch(e){S.td=null}}
+   if(!S.w){await sleep(300);continue}
+   const ord=S.mode==='auto'?[0,1].map(i=>MODES[(S.tick+i)%MODES.length]):[S.mode];let bs=null,cf=0;
+   for(const mode of ord){const{data}=await S.w.recognize(prep(V,sx,sy,sw,sh,mode,S.wide?900:760));
     cands(data.text).forEach(x=>{if(!bs||(!x.part&&(bs.part||x.c>bs.c))){bs=x;cf=data.confidence}});
     if(bs&&!bs.part&&bs.c>=5)break}
    if(S.lum<45&&!S.torch&&!$('#tb').hidden)$('#hint').textContent='الإضاءة ضعيفة، شغّل الكشاف 🔦 وقرّب الجوال';else $('#hint').textContent='ضع رقم الهيكل داخل المربع وثبّت الجوال';
@@ -258,7 +264,7 @@ $('#mo').onclick=()=>{$('#dm').close();show(mi.value,'يدوي')};
 
 /* image */
 $('#ib').onclick=()=>$('#fi').click();
-$('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.ready){if(!S.ready)$('#st').textContent='المحرك لم يجهز بعد';return}
+$('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.w){if(!S.w)$('#st').textContent='المحرك لم يجهز بعد';return}
  $('#st').textContent='جاري قراءة الصورة…';S.paused=true;
  try{const bm=await createImageBitmap(f);let best=null;await S.w.setParameters({tessedit_pageseg_mode:'11'});
   o:for(const ps of['11','6']){await S.w.setParameters({tessedit_pageseg_mode:ps});for(const m of MODES){const{data}=await S.w.recognize(prep(bm,0,0,bm.width,bm.height,m,1600));cands(data.text).forEach(c=>{if(!c.part&&(!best||c.c>best.c))best=c});if(best&&best.c>=5)break o}}
