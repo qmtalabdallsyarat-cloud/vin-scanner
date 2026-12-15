@@ -31,7 +31,6 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transfor
 #box u{position:absolute;left:6px;right:6px;top:0;height:2px;background:var(--ac);box-shadow:0 0 14px 3px rgba(255,184,28,.7);animation:sw 1.8s ease-in-out infinite alternate}
 @keyframes sw{to{top:calc(100% - 2px)}}
 @media(prefers-reduced-motion:reduce){#box u{animation:none;top:50%}}
-#tt{position:absolute;left:10px;right:64px;top:10px;z-index:5;background:rgba(11,26,36,.94);border:1px solid var(--ln);border-radius:12px;padding:8px 12px;font-size:13px}#tt.er{border-color:var(--er);color:var(--er)}#tt[hidden]{display:none}
 #hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 4px #000;padding:0 14px}
 #go{position:absolute;inset:0;margin:auto;height:52px;width:200px}
 #side{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:8px}
@@ -69,7 +68,6 @@ small{color:var(--mu)}
   <video id="v" playsinline muted autoplay></video>
   <div id="box"><i></i><i></i><i></i><i></i><u></u></div>
   <div id="side"><button id="tb" hidden title="الكشاف">🔦</button><button id="sz" title="حجم المربع">⇕</button></div>
-  <div id="tt" hidden></div>
   <div id="hint">ضع رقم الهيكل داخل المربع وثبّت الجوال</div>
   <button id="go" class="pri">تشغيل الكاميرا</button>
 </div>
@@ -109,7 +107,7 @@ const V=$('#v'),BOX=$('#box'),STG=$('#stage');
 const L='ABCDEFGHJKLMNPRSTUVWXYZ',LV=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9],WT=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
 const YC='ABCDEFGHJKLMNPRSTVWXY123456789';
 const CT={1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',J:'اليابان',K:'كوريا الجنوبية',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا / إسبانيا',Z:'إيطاليا',Y:'السويد / فنلندا',9:'البرازيل',6:'أستراليا',M:'الهند / تايلاند / إندونيسيا',R:'تايوان'};
-const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري / فورد / تويوتا / هوندا (الصين)','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)',LVS:'فورد (الصين)',LJD:'كيا (الصين)',MK:'ميتسوبيشي (تايلاند)'};
+const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)',MK:'ميتسوبيشي (تايلاند)'};
 let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0,inv:[],lum:99,auto:0};
 const MODES=['s','m','sh','a','x'];
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -121,38 +119,18 @@ const WM=new Set('JT JN JH JM JS JF KM KN KL WV WB WD WA 1G 1F 1C 1H 1N 2T 3N 3H
 const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0)+(WM.has(w.slice(0,2))?3:0);
 function med3(g,W,H){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x;g[j]=(o[j-W-1]+o[j-W]+o[j-W+1]+o[j-1]+o[j]+o[j+1]+o[j+W-1]+o[j+W]+o[j+W+1])/9}}
 function info(v){const i=YC.indexOf(v[9]);let y=null;if(i>=0){const a=2010+i,b=a-30;y=a>new Date().getFullYear()+1?String(b):`${a} أو ${b}`}
- return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,3)]||MK[v.slice(0,2)]||null,ck:ck(v)}}
+ return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
 function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
-function toast(t,ms,bad){const e=$('#tt');e.textContent=t;e.className=bad?'er':'';e.hidden=false;clearTimeout(S.tt);S.tt=setTimeout(()=>e.hidden=true,ms||2500)}
+function toast(t){$('#st').textContent=t;clearTimeout(S.tt);S.tt=setTimeout(()=>$('#st').textContent='جاهز',2500)}
 
 /* inventory matching: entries may be full VIN or only the last 6-8 chars */
 function mt(v,fz){
- if(!S.inv.length||v.length<5)return null;
+ if(!S.inv.length||v.length<6)return null;
  let h=S.inv.filter(e=>v.endsWith(e));if(h.length)return h;if(!fz)return null;
  h=S.inv.filter(e=>{const t=e.length>=17?2:e.length>=8?1:0;if(!t||v.length<e.length)return false;const s=v.slice(-e.length);let d=0;for(let i=0;i<e.length;i++)if(s[i]!==e[i]&&++d>t)return false;return true});
  return h.length===1?h:null}
-/* inventory rows from the sheet: {k:chassis or its last digits, n:name, d:extra description, y:model year, c:customs card colour, r:sheet row} */
-const ky=s=>{s=String(s||'').toUpperCase().trim();const m=s.match(/^20\d\d\s*-\s*(.+)$/)||s.match(/^(.+?)\s*-\s*20\d\d$/);return nz(m?m[1]:s)};
-const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
- if(!ns)try{localStorage.setItem('vin_items',JSON.stringify(ok))}catch(e){}ginfo()}
-try{setInv(JSON.parse(localStorage.getItem('vin_items')||'[]'),1)}catch(e){S.items={}}
-const KW=[['نيسان','اكس ?تريل|صني|قشقاي|باترول|نيسان|التيما|ألتيما|سنترا|كيكس|ماكسيما|نافارا'],['كيا','كيا|سبورتاج|سيراتو|بيكانتو|سورينتو|سيلتوس|كارنيفال|سونيت|كارينز'],['هيونداي','هيونداي|هيوندا|اكسنت|النترا|إلنترا|توسان|كريتا|سوناتا|فينيو|سانتافي|باليسيد'],['تويوتا','تويوتا|كورولا|كامري|يارس|هايلكس|لاندكروزر|راف ?4|برادو|فورتشنر|انوفا|إنوفا'],['سوزوكي','سوزوكي|كاري|ارتيغا|سويفت|ديزاير|بالينو|جيمني|سيليريو|فرونكس'],['فورد','فورد|اكسبلورر|إكسبلورر|تيريتوري|اكسبديشن|ايكوسبورت|رينجر'],['ميتسوبيشي','ميتسوبيشي|اتراج|أوتلاندر|اوتلاندر|اكسباندر|باجيرو'],['شيري','شيري|تيجو|اريزو|أريزو'],['مازدا','مازدا'],['هوندا','هوندا|اكورد|سيفيك']];
-const makerOf=t=>{for(const[m,re]of KW)if(new RegExp(re,'i').test(t))return m;return null};
-function cmp(v,x){const i=info(v),sy=String(x.y||'').match(/(19|20)\d\d/),mk=makerOf(String(x.n||'')+' '+String(x.d||''));
- return{y:sy&&i.y?(i.y.includes(sy[0])?'✓':'⚠'):'؟',m:mk&&i.m?(i.m.includes(mk)?'✓':'⚠'):'؟'}}
-function stat(v){if(!S.inv.length)return{match:'—'};const m=mt(v,false),it=m?m.flatMap(k=>S.items[k]||[]):[];
- if(!it.length)return{match:'غير موجود'};
- if(it.length>1)return{match:'متعدد ('+it.length+')',ref:it.map(x=>x.n).join(' | ')};
- const x=it[0],c=cmp(v,x);return{match:(c.m==='⚠'||c.y==='⚠')?'اختلاف':'مطابق',row:x.r,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,cy:c.y,ref:x.k}}
-function invHtml(v){
- if(!S.inv.length)return'<span>المخزون</span><span><small>غير محمّل (من ⚙ الإعدادات)</small></span>';
- const m=mt(v,false),it=m?m.flatMap(k=>S.items[k]||[]):[];
- if(!it.length)return'<span>المخزون</span><span class="er">غير موجود في المخزون ✗</span>';
- if(it.length>1)return`<span>المخزون</span><span class="ok">موجود ✓ (${it.length} نتائج متشابهة)</span>`+it.slice(0,4).map(x=>`<span>•</span><span>${E(x.n)} ${E(x.y)} ${E(x.c)} (${E(x.k)})</span>`).join('');
- const x=it[0],c=cmp(v,x),i=info(v),f=(t,a,b)=>`<span>${t}</span><span class="${a==='⚠'?'er':a==='✓'?'ok':''}">${a==='✓'?'مطابقة ✓':a==='⚠'?'⚠ اختلاف':'غير محدد'} <small>${b}</small></span>`;
- return`<span>المخزون</span><span class="ok">موجود ✓</span><span>الوصف بالسيستم</span><span>${E(x.n)}${x.d?' - '+E(x.d):''}</span><span>لون البطاقة</span><span>${E(x.c)||'—'}</span>`
-  +f('الماركة',c.m,'السيستم: '+(makerOf(x.n+' '+x.d)||'؟')+' / الهيكل: '+(i.m||'؟'))+f('السنة',c.y,'السيستم: '+(x.y||'؟')+' / الهيكل: '+(i.y||'؟'))}
+function setInv(a){S.inv=[...new Set(a.map(nz).filter(x=>x.length>=6))];try{localStorage.setItem('vin_inv',JSON.stringify(S.inv))}catch(e){}ginfo()}
+try{S.inv=JSON.parse(localStorage.getItem('vin_inv')||'[]')}catch(e){}
 
 /* camera */
 async function start(){
@@ -263,10 +241,9 @@ function done(v,src){S.t0=Date.now();S.reads=[];S.cur=v;S.src=src;beep();
  if(S.auto&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
  S.paused=true;show(v,src)}
 function show(v,src){S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
-function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.now();loadInv().then(()=>{if($('#dr').open)rinfo()})}
- const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
+function rinfo(){const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
  const i=info(v),m=mt(v,false);$('#rv').innerHTML=fmt(v);
- const inv=invHtml(v);
+ const inv=!S.inv.length?'<span>المخزون</span><span><small>غير محمّل (من ⚙ الإعدادات)</small></span>':m?`<span>المخزون</span><span class="ok">موجود ✓ ${m.length>1?'('+m.length+' نتائج)':m[0].length<17?'('+m[0]+')':''}</span>`:'<span>المخزون</span><span class="er">غير موجود في المخزون ✗</span>';
  $('#ri').innerHTML=inv+`<span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة</span><span>${i.m}</span>`:''}<span>سنة الطراز</span><span>${i.y||'غير محدد'}</span><span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق (شائع في غير المركبات الأمريكية)'}</span>`}
 $('#ei').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');S.cur=e.target.value;rinfo()};
 $('#rx').onclick=()=>$('#dr').close();
@@ -300,26 +277,24 @@ const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e)
 const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
 function hist(v,src){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:i.y||'',c:i.c,sent:0,mt:m?1:0});HS(a);
- if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src).then(o=>toast(o.msg,5000,!o.ok))}}
+ if(!GU())toast('حُفظ على الجهاز فقط، اربط الشيت من ⚙');else sendGS(v,src).then(ok=>toast(ok?'أُرسل للشيت ✓':'تعذّر الإرسال، سيُعاد لاحقاً'))}
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
-function sendGS(v,src){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
- const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck},stat(v)));
- return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,msg:'خطأ في السكربت: '+j.err};mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
-  .catch(()=>fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).then(()=>{mark(v);return{ok:true,msg:'أُرسل للشيت (بدون تأكيد)'}}).catch(()=>({ok:false,msg:'تعذّر الإرسال، تحقق من الإنترنت'})))}
+function sendGS(v,src){const u=GU();if(!u)return Promise.resolve(false);const i=info(v),m=mt(v,false);
+ return fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,match:m?'مطابق':S.inv.length?'غير موجود':'—',ref:m?m.join(' | '):''})}).then(()=>{mark(v);return true}).catch(()=>false)}
 function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s))}
-function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم${x?' — مثال: '+E(x[0].n)+' | '+E(x[0].y)+' | '+E(x[0].c):''}</small>`}
+function ginfo(){$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم</small>`}
 async function loadInv(){const u=GU();if(!u)return false;
- try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();if(r.err||!(r.items||r.inv))return false;setInv(r.items||(r.inv||[]).map(k=>({k})));return true}catch(e){return false}}
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();setInv(r.inv||[]);return true}catch(e){return false}}
 $('#gs').onclick=()=>{S.paused=true;$('#gu').value=GU();$('#au').checked=!!S.auto;$('#ao').checked=!!S.ao;ginfo();$('#dg').showModal()};
 $('#dg').addEventListener('close',()=>{S.paused=!S.stream||document.querySelector('dialog[open]')?S.paused:false});
 $('#gk').onclick=()=>{try{localStorage.setItem('vin_gs',$('#gu').value.trim());localStorage.setItem('vin_au',$('#au').checked?'1':'');localStorage.setItem('vin_ao',$('#ao').checked?'1':'')}catch(e){}S.auto=$('#au').checked?1:0;S.ao=$('#ao').checked?1:0;
  $('#gs').classList.toggle('on',!!GU());$('#dg').close();retry();loadInv()};
 $('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHTML='<small class="er">الصق الرابط أولاً</small>';return}
  $('#gi').innerHTML='<small>جاري الاختبار…</small>';
- try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=!r.ok?'<small class="er">رد غير متوقع</small>':r.v?`<small class="ok">الاتصال سليم ✓ — تبويب "${E(r.sheet||'غير موجود')}": ${r.inv} سيارة (اضغط حفظ)</small>`:'<small class="er">الاتصال سليم لكن نسخة السكربت قديمة: الصق Code.gs الجديد وانشر New version</small>'}
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=r.ok?'<small class="ok">الاتصال سليم ✓ (اضغط حفظ)</small>':'<small class="er">رد غير متوقع</small>'}
  catch(e){$('#gi').innerHTML='<small class="er">فشل الاتصال. تأكد أن الوصول "أي شخص" وأنك نشرت نسخة جديدة</small>'}};
 $('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
- $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">تعذّر جلب المخزون. تحقق من الرابط ومن نشر نسخة جديدة من السكربت</small>';else if(!S.inv.length)$('#gi').innerHTML='<small class="er">اتصل السكربت لكن لا توجد بيانات: تأكد من تبويب "النتيجة" وعمود Description</small>'};
+ $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">تعذّر جلب المخزون. تحقق من الرابط وتبويب "المخزون"</small>'};
 S.auto=localStorage.getItem('vin_au')?1:0;S.ao=localStorage.getItem('vin_ao')?1:0;$('#gs').classList.toggle('on',!!GU());
 function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${x.c||''}${x.y?' · '+x.y:''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
 $('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
