@@ -60,6 +60,7 @@ input.u{font-size:13px;letter-spacing:0;text-transform:none}
 .hi code{direction:ltr;font:600 14px "IBM Plex Mono",monospace}
 .chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px}
 .sys{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:8px 0 12px}.sys .nm{font-size:20px;font-weight:700;margin:6px 0 8px}.sys .kv{margin:6px 0 4px}.pk{padding:9px 0;border-top:1px solid var(--ln);cursor:pointer}.pk:first-of-type{border-top:0}
+textarea#nt{width:100%;margin:0 0 12px;background:var(--p);border:1px solid var(--ln);border-radius:12px;color:var(--tx);padding:10px 12px;font:inherit;font-size:14px;resize:none}
 small{color:var(--mu)}
 .ok{color:var(--ok)}.er{color:var(--er)}
 </style>
@@ -89,6 +90,7 @@ small{color:var(--mu)}
 
 <dialog id="dr"><b>راجع الرقم ثم اعتمده</b>
   <input class="m" id="ei" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px"><div class="vin" id="rv"></div><div id="ri"></div>
+  <textarea id="nt" rows="2" placeholder="ملاحظات (اختياري): تظهر في تبويب القراءات"></textarea>
   <div class="acts"><button class="pri" id="again">اعتماد وإرسال للشيت</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button><button id="rx">تجاهل</button></div></dialog>
 <dialog id="dm"><b>إدخال رقم الهيكل يدوياً</b><p style="margin:6px 0 12px"><small>17 خانة. الحروف I وO وQ غير مستخدمة وسيتم تصحيحها تلقائياً.</small></p>
   <input class="m" id="mi" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="JTDKB20U123456789">
@@ -140,20 +142,22 @@ function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.
 try{setInv(JSON.parse(localStorage.getItem('vin_items')||'[]'),1)}catch(e){S.items={}}
 const KW=[['نيسان','اكس ?تريل|صني|قشقاي|باترول|نيسان|التيما|ألتيما|سنترا|كيكس|ماكسيما|نافارا'],['كيا','كيا|سبورتاج|سيراتو|بيكانتو|سورينتو|سيلتوس|كارنيفال|سونيت|كارينز'],['هيونداي','هيونداي|هيوندا|اكسنت|النترا|إلنترا|توسان|كريتا|سوناتا|فينيو|سانتافي|باليسيد'],['تويوتا','تويوتا|كورولا|كامري|يارس|هايلكس|لاندكروزر|راف ?4|برادو|فورتشنر|انوفا|إنوفا'],['سوزوكي','سوزوكي|كاري|ارتيغا|سويفت|ديزاير|بالينو|جيمني|سيليريو|فرونكس'],['فورد','فورد|اكسبلورر|إكسبلورر|تيريتوري|اكسبديشن|ايكوسبورت|رينجر'],['ميتسوبيشي','ميتسوبيشي|اتراج|أوتلاندر|اوتلاندر|اكسباندر|باجيرو'],['شيري','شيري|تيجو|اريزو|أريزو'],['مازدا','مازدا'],['هوندا','هوندا|اكورد|سيفيك']];
 const makerOf=t=>{for(const[m,re]of KW)if(new RegExp(re,'i').test(t))return m;return null};
-function cmp(v,x){const i=info(v),mk=makerOf(String(x.n||'')+' '+String(x.d||''));return{m:mk&&i.m?(i.m.includes(mk)?'✓':'⚠'):'؟'}}
+const an=t=>String(t||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
+const AL={'شيفروليه':'جنرال موتورز','شفروليه':'جنرال موتورز','جي ام سي':'جنرال موتورز','كاديلاك':'جنرال موتورز','لكزس':'تويوتا','جينيسيس':'هيونداي','انفينيتي':'نيسان'};
+function cmp(v,x){const i=info(v),mk=x.b||makerOf(String(x.n||'')+' '+String(x.d||''));if(!mk||!i.m)return{m:'؟'};const k=an(AL[an(mk)]||mk);return{m:an(i.m).includes(k)?'✓':'⚠'}}
 function pick(v){const m=mt(v,false),l=m?m.flatMap(k=>S.items[k]||[]):[];return{l,x:l.length===1?l[0]:(S.sel&&l.includes(S.sel)?S.sel:null)}}
 function stat(v){if(!S.inv.length)return{match:'—'};const{l,x}=pick(v);
  if(!l.length)return{match:'غير موجود'};
  if(!x)return{match:'متعدد ('+l.length+')',ref:l.map(y=>y.n).join(' | ')};
- const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
+ const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,brand:x.b,code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
 function invHtml(v){
  if(!S.inv.length)return'<div class="sys er">بيانات السيستم غير محمّلة'+(S.invMsg?'<br><small>'+E(S.invMsg)+'</small>':'')+'<br><small>افتح ⚙ الإعدادات واضغط "تحديث المخزون"</small></div>';
  const{l,x}=pick(v);
  if(!l.length)return'<div class="sys er"><b>غير موجود في المخزون ✗</b><br><small>لا يوجد رقم مختصر في الشيت ينتهي به هذا الهيكل</small></div>';
  if(!x)return`<div class="sys"><b class="ok">${l.length} سيارات تنتهي بنفس الرقم، اضغط على الصحيحة:</b>`+l.slice(0,6).map((y,i)=>`<div class="pk" data-i="${i}"><b>${E(y.n)}</b> <small>${E(y.p)} · ${E(y.c)} · ${E(y.y)} · ${E(y.k)}</small></div>`).join('')+'</div>';
  const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'';
- return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${row('الهيكل المختصر',x.k)}</div>`
-  +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
+ return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${row('الهيكل المختصر',x.k)}</div>`
+  +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(x.b||makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
   +(!x.n&&!x.c?'<div class="er">لا توجد تفاصيل (اسم/لون): حدّث Code.gs وانشر نسخة جديدة</div>':'')+'</div>'}
 
 /* camera */
@@ -264,7 +268,7 @@ function beep(){if(S.vib&&navigator.vibrate)navigator.vibrate([60,40,60]);if(!S.
 function done(v,src){S.t0=Date.now();S.reads=[];S.cur=v;S.src=src;beep();
  if(S.auto&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
  S.paused=true;show(v,src)}
-function show(v,src){S.sel=null;S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
+function show(v,src){S.sel=null;$('#nt').value='';S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
 function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.now();loadInv().then(()=>{if($('#dr').open)rinfo()})}
  const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
  const i=info(v),m=mt(v,false);$('#rv').innerHTML=fmt(v);
@@ -273,7 +277,7 @@ function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.n
 $('#ei').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');S.cur=e.target.value;rinfo()};
 $('#ri').onclick=e=>{const d=e.target.closest('.pk');if(!d)return;S.sel=pick(S.cur).l[+d.dataset.i];rinfo()};
 $('#rx').onclick=()=>$('#dr').close();
-$('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}hist(S.cur,S.src);$('#dr').close();live('');S.paused=false};
+$('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}hist(S.cur,S.src,$('#nt').value.trim());$('#dr').close();live('');S.paused=false};
 $('#dr').addEventListener('close',()=>{S.t0=Date.now();if(S.stream&&S.ready&&!$('#dm').open)S.paused=false});
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.cur);$('#cp').textContent='تم النسخ ✓'}catch(e){}setTimeout(()=>$('#cp').textContent='نسخ',1500)};
 $('#wa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('رقم الهيكل: '+S.cur),'_blank');
@@ -302,14 +306,14 @@ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.w){if(!S.w)$('#s
 const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e){return[]}};
 const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
-function hist(v,src){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',sent:0,mt:m?1:0});HS(a);
- if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src).then(o=>toast(o.msg,5000,!o.ok))}}
+function hist(v,src,note){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',note:note||'',sent:0,mt:m?1:0});HS(a);
+ if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src,note).then(o=>toast(o.msg,5000,!o.ok))}}
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
-function sendGS(v,src){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
- const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck},stat(v)));
+function sendGS(v,src,note){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
+ const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,note:note||''},stat(v)));
  return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,msg:'خطأ في السكربت: '+j.err};mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
   .catch(()=>fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).then(()=>{mark(v);return{ok:true,msg:'أُرسل للشيت (بدون تأكيد)'}}).catch(()=>({ok:false,msg:'تعذّر الإرسال، تحقق من الإنترنت'})))}
-function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s))}
+function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s,x.note))}
 function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم${x?' — مثال: '+E(x[0].n)+' | '+E(x[0].y)+' | '+E(x[0].c):''}</small>`}
 async function loadInv(){const u=GU();if(!u){S.invMsg='لم يُدخل رابط الشيت';return false}
  try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();
@@ -328,7 +332,7 @@ $('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHT
 $('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
  $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">'+E(S.invMsg)+'</small>'};
 S.auto=localStorage.getItem('vin_au')?1:0;S.ao=localStorage.getItem('vin_ao')?1:0;$('#gs').classList.toggle('on',!!GU());
-function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
+function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''}${x.note?' · 📝 '+E(x.note):''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
 $('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
 $('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);renderH()}};
 $('#hq').onclick=()=>$('#dh').close();
