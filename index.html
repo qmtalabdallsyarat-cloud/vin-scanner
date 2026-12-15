@@ -31,6 +31,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transfor
 #box u{position:absolute;left:6px;right:6px;top:0;height:2px;background:var(--ac);box-shadow:0 0 14px 3px rgba(255,184,28,.7);animation:sw 1.8s ease-in-out infinite alternate}
 @keyframes sw{to{top:calc(100% - 2px)}}
 @media(prefers-reduced-motion:reduce){#box u{animation:none;top:50%}}
+#tt{position:absolute;left:10px;right:64px;top:10px;z-index:5;background:rgba(11,26,36,.94);border:1px solid var(--ln);border-radius:12px;padding:8px 12px;font-size:13px}#tt.er{border-color:var(--er);color:var(--er)}#tt[hidden]{display:none}
 #hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 4px #000;padding:0 14px}
 #go{position:absolute;inset:0;margin:auto;height:52px;width:200px}
 #side{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:8px}
@@ -58,6 +59,7 @@ input.u{font-size:13px;letter-spacing:0;text-transform:none}
 .hi div{flex:1}
 .hi code{direction:ltr;font:600 14px "IBM Plex Mono",monospace}
 .chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px}
+.sys{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:8px 0 12px}.sys .nm{font-size:20px;font-weight:700;margin:6px 0 8px}.sys .kv{margin:6px 0 4px}.pk{padding:9px 0;border-top:1px solid var(--ln);cursor:pointer}.pk:first-of-type{border-top:0}
 small{color:var(--mu)}
 .ok{color:var(--ok)}.er{color:var(--er)}
 </style>
@@ -68,6 +70,7 @@ small{color:var(--mu)}
   <video id="v" playsinline muted autoplay></video>
   <div id="box"><i></i><i></i><i></i><i></i><u></u></div>
   <div id="side"><button id="tb" hidden title="الكشاف">🔦</button><button id="sz" title="حجم المربع">⇕</button></div>
+  <div id="tt" hidden></div>
   <div id="hint">ضع رقم الهيكل داخل المربع وثبّت الجوال</div>
   <button id="go" class="pri">تشغيل الكاميرا</button>
 </div>
@@ -85,7 +88,7 @@ small{color:var(--mu)}
 </div>
 
 <dialog id="dr"><b>راجع الرقم ثم اعتمده</b>
-  <input class="m" id="ei" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px"><div class="vin" id="rv"></div><div class="kv" id="ri"></div>
+  <input class="m" id="ei" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px"><div class="vin" id="rv"></div><div id="ri"></div>
   <div class="acts"><button class="pri" id="again">اعتماد وإرسال للشيت</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button><button id="rx">تجاهل</button></div></dialog>
 <dialog id="dm"><b>إدخال رقم الهيكل يدوياً</b><p style="margin:6px 0 12px"><small>17 خانة. الحروف I وO وQ غير مستخدمة وسيتم تصحيحها تلقائياً.</small></p>
   <input class="m" id="mi" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="JTDKB20U123456789">
@@ -107,7 +110,7 @@ const V=$('#v'),BOX=$('#box'),STG=$('#stage');
 const L='ABCDEFGHJKLMNPRSTUVWXYZ',LV=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9],WT=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
 const YC='ABCDEFGHJKLMNPRSTVWXY123456789';
 const CT={1:'أمريكا',4:'أمريكا',5:'أمريكا',2:'كندا',3:'المكسيك',J:'اليابان',K:'كوريا الجنوبية',L:'الصين',W:'ألمانيا',S:'بريطانيا',V:'فرنسا / إسبانيا',Z:'إيطاليا',Y:'السويد / فنلندا',9:'البرازيل',6:'أستراليا',M:'الهند / تايلاند / إندونيسيا',R:'تايوان'};
-const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)',MK:'ميتسوبيشي (تايلاند)'};
+const MK={JT:'تويوتا',JN:'نيسان',JH:'هوندا',JM:'مازدا',JS:'سوزوكي',JF:'سوبارو',KM:'هيونداي',KN:'كيا',WV:'فولكس فاجن',WB:'BMW',WD:'مرسيدس',WA:'أودي','1G':'جنرال موتورز','1F':'فورد',MR:'تويوتا (تايلاند)',LV:'شيري / فورد / تويوتا / هوندا (الصين)','5Y':'ميتسوبيشي',LJ:'كيا / شيري (الصين)','3K':'كيا (المكسيك)',LVS:'فورد (الصين)',LJD:'كيا (الصين)',MK:'ميتسوبيشي (تايلاند)'};
 let S={mode:'auto',snd:1,vib:1,paused:true,ready:false,wide:0,dz:1,hz:false,tick:0,reads:[],last:0,stream:null,track:null,psm:'7',cur:null,mi:0,inv:[],lum:99,auto:0};
 const MODES=['s','m','sh','a','x'];
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -119,18 +122,39 @@ const WM=new Set('JT JN JH JM JS JF KM KN KL WV WB WD WA 1G 1F 1C 1H 1N 2T 3N 3H
 const score=w=>(ck(w)?10:0)+(YC.includes(w[9])?2:0)+(/\d{4}$/.test(w)?1:0)+(WM.has(w.slice(0,2))?3:0);
 function med3(g,W,H){const o=g.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x;g[j]=(o[j-W-1]+o[j-W]+o[j-W+1]+o[j-1]+o[j]+o[j+1]+o[j+W-1]+o[j+W]+o[j+W+1])/9}}
 function info(v){const i=YC.indexOf(v[9]);let y=null;if(i>=0){const a=2010+i,b=a-30;y=a>new Date().getFullYear()+1?String(b):`${a} أو ${b}`}
- return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,2)]||null,ck:ck(v)}}
+ return{y,c:CT[v[0]]||'غير محدد',m:MK[v.slice(0,3)]||MK[v.slice(0,2)]||null,ck:ck(v)}}
 function fmt(v){return`<s class="a">${v.slice(0,3)}</s> <s class="b">${v.slice(3,9)}</s> <s class="c">${v.slice(9)}</s>`}
-function toast(t){$('#st').textContent=t;clearTimeout(S.tt);S.tt=setTimeout(()=>$('#st').textContent='جاهز',2500)}
+function toast(t,ms,bad){const e=$('#tt');e.textContent=t;e.className=bad?'er':'';e.hidden=false;clearTimeout(S.tt);S.tt=setTimeout(()=>e.hidden=true,ms||2500)}
 
 /* inventory matching: entries may be full VIN or only the last 6-8 chars */
 function mt(v,fz){
- if(!S.inv.length||v.length<6)return null;
+ if(!S.inv.length||v.length<5)return null;
  let h=S.inv.filter(e=>v.endsWith(e));if(h.length)return h;if(!fz)return null;
  h=S.inv.filter(e=>{const t=e.length>=17?2:e.length>=8?1:0;if(!t||v.length<e.length)return false;const s=v.slice(-e.length);let d=0;for(let i=0;i<e.length;i++)if(s[i]!==e[i]&&++d>t)return false;return true});
  return h.length===1?h:null}
-function setInv(a){S.inv=[...new Set(a.map(nz).filter(x=>x.length>=6))];try{localStorage.setItem('vin_inv',JSON.stringify(S.inv))}catch(e){}ginfo()}
-try{S.inv=JSON.parse(localStorage.getItem('vin_inv')||'[]')}catch(e){}
+/* inventory rows from the sheet: {k:chassis or its last digits, n:name, d:extra description, y:model year, c:customs card colour, r:sheet row} */
+const ky=s=>{s=String(s||'').toUpperCase().trim();const m=s.match(/^20\d\d\s*-\s*(.+)$/)||s.match(/^(.+?)\s*-\s*20\d\d$/);return nz(m?m[1]:s)};
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
+ if(!ns)try{localStorage.setItem('vin_items',JSON.stringify(ok))}catch(e){}ginfo()}
+try{setInv(JSON.parse(localStorage.getItem('vin_items')||'[]'),1)}catch(e){S.items={}}
+const KW=[['نيسان','اكس ?تريل|صني|قشقاي|باترول|نيسان|التيما|ألتيما|سنترا|كيكس|ماكسيما|نافارا'],['كيا','كيا|سبورتاج|سيراتو|بيكانتو|سورينتو|سيلتوس|كارنيفال|سونيت|كارينز'],['هيونداي','هيونداي|هيوندا|اكسنت|النترا|إلنترا|توسان|كريتا|سوناتا|فينيو|سانتافي|باليسيد'],['تويوتا','تويوتا|كورولا|كامري|يارس|هايلكس|لاندكروزر|راف ?4|برادو|فورتشنر|انوفا|إنوفا'],['سوزوكي','سوزوكي|كاري|ارتيغا|سويفت|ديزاير|بالينو|جيمني|سيليريو|فرونكس'],['فورد','فورد|اكسبلورر|إكسبلورر|تيريتوري|اكسبديشن|ايكوسبورت|رينجر'],['ميتسوبيشي','ميتسوبيشي|اتراج|أوتلاندر|اوتلاندر|اكسباندر|باجيرو'],['شيري','شيري|تيجو|اريزو|أريزو'],['مازدا','مازدا'],['هوندا','هوندا|اكورد|سيفيك']];
+const makerOf=t=>{for(const[m,re]of KW)if(new RegExp(re,'i').test(t))return m;return null};
+function cmp(v,x){const i=info(v),mk=makerOf(String(x.n||'')+' '+String(x.d||''));return{m:mk&&i.m?(i.m.includes(mk)?'✓':'⚠'):'؟'}}
+function pick(v){const m=mt(v,false),l=m?m.flatMap(k=>S.items[k]||[]):[];return{l,x:l.length===1?l[0]:(S.sel&&l.includes(S.sel)?S.sel:null)}}
+function stat(v){if(!S.inv.length)return{match:'—'};const{l,x}=pick(v);
+ if(!l.length)return{match:'غير موجود'};
+ if(!x)return{match:'متعدد ('+l.length+')',ref:l.map(y=>y.n).join(' | ')};
+ const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
+function invHtml(v){
+ if(!S.inv.length)return'<div class="sys er">بيانات السيستم غير محمّلة: افتح ⚙ الإعدادات واضغط "تحديث المخزون"</div>';
+ const{l,x}=pick(v);
+ if(!l.length)return'<div class="sys er"><b>غير موجود في المخزون ✗</b><br><small>لا يوجد رقم مختصر في الشيت ينتهي به هذا الهيكل</small></div>';
+ if(!x)return`<div class="sys"><b class="ok">${l.length} سيارات تنتهي بنفس الرقم، اضغط على الصحيحة:</b>`+l.slice(0,6).map((y,i)=>`<div class="pk" data-i="${i}"><b>${E(y.n)}</b> <small>${E(y.p)} · ${E(y.c)} · ${E(y.y)} · ${E(y.k)}</small></div>`).join('')+'</div>';
+ const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'';
+ return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${row('الهيكل المختصر',x.k)}</div>`
+  +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
+  +(!x.n&&!x.c?'<div class="er">لا توجد تفاصيل (اسم/لون): حدّث Code.gs وانشر نسخة جديدة</div>':'')+'</div>'}
 
 /* camera */
 async function start(){
@@ -240,12 +264,14 @@ function beep(){if(S.vib&&navigator.vibrate)navigator.vibrate([60,40,60]);if(!S.
 function done(v,src){S.t0=Date.now();S.reads=[];S.cur=v;S.src=src;beep();
  if(S.auto&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
  S.paused=true;show(v,src)}
-function show(v,src){S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
-function rinfo(){const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
+function show(v,src){S.sel=null;S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
+function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.now();loadInv().then(()=>{if($('#dr').open)rinfo()})}
+ const v=S.cur;if(v.length<17){$('#rv').innerHTML='';$('#ri').innerHTML='<span class="er">الرقم ناقص، أكمله قبل الحفظ</span>';return}
  const i=info(v),m=mt(v,false);$('#rv').innerHTML=fmt(v);
- const inv=!S.inv.length?'<span>المخزون</span><span><small>غير محمّل (من ⚙ الإعدادات)</small></span>':m?`<span>المخزون</span><span class="ok">موجود ✓ ${m.length>1?'('+m.length+' نتائج)':m[0].length<17?'('+m[0]+')':''}</span>`:'<span>المخزون</span><span class="er">غير موجود في المخزون ✗</span>';
- $('#ri').innerHTML=inv+`<span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة</span><span>${i.m}</span>`:''}<span>سنة الطراز</span><span>${i.y||'غير محدد'}</span><span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق (شائع في غير المركبات الأمريكية)'}</span>`}
+ const inv=invHtml(v);
+ $('#ri').innerHTML=inv+`<div class="kv"><span>بلد الصنع</span><span>${i.c}</span>${i.m?`<span>الشركة (من الهيكل)</span><span>${i.m}</span>`:''}<span>رقم التحقق</span><span class="${i.ck?'ok':'er'}">${i.ck?'مطابق ✓':'غير مطابق (شائع في غير المركبات الأمريكية)'}</span></div>`}
 $('#ei').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');S.cur=e.target.value;rinfo()};
+$('#ri').onclick=e=>{const d=e.target.closest('.pk');if(!d)return;S.sel=pick(S.cur).l[+d.dataset.i];rinfo()};
 $('#rx').onclick=()=>$('#dr').close();
 $('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}hist(S.cur,S.src);$('#dr').close();live('');S.paused=false};
 $('#dr').addEventListener('close',()=>{S.t0=Date.now();if(S.stream&&S.ready&&!$('#dm').open)S.paused=false});
@@ -276,27 +302,29 @@ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.w){if(!S.w)$('#s
 const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e){return[]}};
 const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
-function hist(v,src){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:i.y||'',c:i.c,sent:0,mt:m?1:0});HS(a);
- if(!GU())toast('حُفظ على الجهاز فقط، اربط الشيت من ⚙');else sendGS(v,src).then(ok=>toast(ok?'أُرسل للشيت ✓':'تعذّر الإرسال، سيُعاد لاحقاً'))}
+function hist(v,src){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',sent:0,mt:m?1:0});HS(a);
+ if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src).then(o=>toast(o.msg,5000,!o.ok))}}
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
-function sendGS(v,src){const u=GU();if(!u)return Promise.resolve(false);const i=info(v),m=mt(v,false);
- return fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,match:m?'مطابق':S.inv.length?'غير موجود':'—',ref:m?m.join(' | '):''})}).then(()=>{mark(v);return true}).catch(()=>false)}
+function sendGS(v,src){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
+ const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck},stat(v)));
+ return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,msg:'خطأ في السكربت: '+j.err};mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
+  .catch(()=>fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).then(()=>{mark(v);return{ok:true,msg:'أُرسل للشيت (بدون تأكيد)'}}).catch(()=>({ok:false,msg:'تعذّر الإرسال، تحقق من الإنترنت'})))}
 function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s))}
-function ginfo(){$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم</small>`}
+function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم${x?' — مثال: '+E(x[0].n)+' | '+E(x[0].y)+' | '+E(x[0].c):''}</small>`}
 async function loadInv(){const u=GU();if(!u)return false;
- try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();setInv(r.inv||[]);return true}catch(e){return false}}
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();if(r.err||!(r.items||r.inv))return false;setInv(r.items||(r.inv||[]).map(k=>({k})));return true}catch(e){return false}}
 $('#gs').onclick=()=>{S.paused=true;$('#gu').value=GU();$('#au').checked=!!S.auto;$('#ao').checked=!!S.ao;ginfo();$('#dg').showModal()};
 $('#dg').addEventListener('close',()=>{S.paused=!S.stream||document.querySelector('dialog[open]')?S.paused:false});
 $('#gk').onclick=()=>{try{localStorage.setItem('vin_gs',$('#gu').value.trim());localStorage.setItem('vin_au',$('#au').checked?'1':'');localStorage.setItem('vin_ao',$('#ao').checked?'1':'')}catch(e){}S.auto=$('#au').checked?1:0;S.ao=$('#ao').checked?1:0;
  $('#gs').classList.toggle('on',!!GU());$('#dg').close();retry();loadInv()};
 $('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHTML='<small class="er">الصق الرابط أولاً</small>';return}
  $('#gi').innerHTML='<small>جاري الاختبار…</small>';
- try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=r.ok?'<small class="ok">الاتصال سليم ✓ (اضغط حفظ)</small>':'<small class="er">رد غير متوقع</small>'}
+ try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=!r.ok?'<small class="er">رد غير متوقع</small>':r.v?`<small class="ok">الاتصال سليم ✓ — تبويب "${E(r.sheet||'غير موجود')}": ${r.inv} سيارة (اضغط حفظ)</small>`:'<small class="er">الاتصال سليم لكن نسخة السكربت قديمة: الصق Code.gs الجديد وانشر New version</small>'}
  catch(e){$('#gi').innerHTML='<small class="er">فشل الاتصال. تأكد أن الوصول "أي شخص" وأنك نشرت نسخة جديدة</small>'}};
 $('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
- $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">تعذّر جلب المخزون. تحقق من الرابط وتبويب "المخزون"</small>'};
+ $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">تعذّر جلب المخزون. تحقق من الرابط ومن نشر نسخة جديدة من السكربت</small>';else if(!S.inv.length)$('#gi').innerHTML='<small class="er">اتصل السكربت لكن لا توجد بيانات: تأكد من تبويب "النتيجة" وعمود Description</small>'};
 S.auto=localStorage.getItem('vin_au')?1:0;S.ao=localStorage.getItem('vin_ao')?1:0;$('#gs').classList.toggle('on',!!GU());
-function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${x.c||''}${x.y?' · '+x.y:''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
+function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
 $('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
 $('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);renderH()}};
 $('#hq').onclick=()=>$('#dh').close();
