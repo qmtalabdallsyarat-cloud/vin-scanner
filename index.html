@@ -138,7 +138,7 @@ function mt(v,fz){
 const ky=s=>{s=String(s||'').toUpperCase().trim();const m=s.match(/^20\d\d\s*-\s*(.+)$/)||s.match(/^(.+?)\s*-\s*20\d\d$/);return nz(m?m[1]:s)};
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iv=t=>{t=String(t||'').trim();return /^#[A-Z\/!?]+/i.test(t)?'':t};
-function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;x.pi=iv(x.pi);x.si=iv(x.si);ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
+function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;if(x.pi!==undefined)x.pi=iv(x.pi);if(x.si!==undefined)x.si=iv(x.si);ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
  if(!ns)try{localStorage.setItem('vin_items',JSON.stringify(ok))}catch(e){}ginfo()}
 try{setInv(JSON.parse(localStorage.getItem('vin_items')||'[]'),1)}catch(e){S.items={}}
 const KW=[['نيسان','اكس ?تريل|صني|قشقاي|باترول|نيسان|التيما|ألتيما|سنترا|كيكس|ماكسيما|نافارا'],['كيا','كيا|سبورتاج|سيراتو|بيكانتو|سورينتو|سيلتوس|كارنيفال|سونيت|كارينز'],['هيونداي','هيونداي|هيوندا|اكسنت|النترا|إلنترا|توسان|كريتا|سوناتا|فينيو|سانتافي|باليسيد'],['تويوتا','تويوتا|كورولا|كامري|يارس|هايلكس|لاندكروزر|راف ?4|برادو|فورتشنر|انوفا|إنوفا'],['سوزوكي','سوزوكي|كاري|ارتيغا|سويفت|ديزاير|بالينو|جيمني|سيليريو|فرونكس'],['فورد','فورد|اكسبلورر|إكسبلورر|تيريتوري|اكسبديشن|ايكوسبورت|رينجر'],['ميتسوبيشي','ميتسوبيشي|اتراج|أوتلاندر|اوتلاندر|اكسباندر|باجيرو'],['شيري','شيري|تيجو|اريزو|أريزو'],['مازدا','مازدا'],['هوندا','هوندا|اكورد|سيفيك']];
@@ -150,14 +150,14 @@ function pick(v){const m=mt(v,false),l=m?m.flatMap(k=>S.items[k]||[]):[];return{
 function stat(v){if(!S.inv.length)return{match:'—'};const{l,x}=pick(v);
  if(!l.length)return{match:'غير موجود'};
  if(!x)return{match:'متعدد ('+l.length+')',ref:l.map(y=>y.n).join(' | ')};
- const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,brand:x.b,pinv:x.pi||'لا توجد فاتورة مشتريات',sinv:x.si||'لا توجد فاتورة مبيعات',code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
+ const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,brand:x.b,pinv:x.pi===undefined?'—':(x.pi||'لا توجد فاتورة مشتريات'),sinv:x.si===undefined?'—':(x.si||'لا توجد فاتورة مبيعات'),code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
 function invHtml(v){
  if(!S.inv.length)return'<div class="sys er">بيانات السيستم غير محمّلة'+(S.invMsg?'<br><small>'+E(S.invMsg)+'</small>':'')+'<br><small>افتح ⚙ الإعدادات واضغط "تحديث المخزون"</small></div>';
  const{l,x}=pick(v);
  if(!l.length)return'<div class="sys er"><b>غير موجود في المخزون ✗</b><br><small>لا يوجد رقم مختصر في الشيت ينتهي به هذا الهيكل</small></div>';
  if(!x)return`<div class="sys"><b class="ok">${l.length} سيارات تنتهي بنفس الرقم، اضغط على الصحيحة:</b>`+l.slice(0,6).map((y,i)=>`<div class="pk" data-i="${i}"><b>${E(y.n)}</b> <small>${E(y.p)} · ${E(y.c)} · ${E(y.y)} · ${E(y.k)}</small></div>`).join('')+'</div>';
  const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'',rc=(a,b,k)=>`<span>${a}</span><span class="${k||''}">${E(b)}</span>`;
- return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${rc('فاتورة المشتريات',x.pi||'لا توجد فاتورة مشتريات',x.pi?'':'er')}${rc('فاتورة المبيعات',x.si||'لا توجد فاتورة مبيعات','')}${row('الهيكل المختصر',x.k)}</div>`
+ return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${rc('فاتورة المشتريات',x.pi===undefined?'⚠ غير محمّلة: حدّث السكربت ثم المخزون':(x.pi||'لا توجد فاتورة مشتريات'),x.pi?'':'er')}${rc('فاتورة المبيعات',x.si===undefined?'⚠ غير محمّلة':(x.si||'لا توجد فاتورة مبيعات'),x.si===undefined?'er':'')}${row('الهيكل المختصر',x.k)}</div>`
   +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(x.b||makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
   +(!x.n&&!x.c?'<div class="er">لا توجد تفاصيل (اسم/لون): حدّث Code.gs وانشر نسخة جديدة</div>':'')+'</div>'}
 
@@ -319,9 +319,9 @@ function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<smal
 async function loadInv(){const u=GU();if(!u){S.invMsg='لم يُدخل رابط الشيت';return false}
  try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();
   if(r.err){S.invMsg='خطأ من السكربت: '+r.err;return false}
-  if(!r.v){S.invMsg='السكربت المنشور قديم. الصق Code.gs الجديد ثم Deploy > Manage deployments > Edit > New version > Deploy';return false}
+  if(!r.v||r.v<3){S.invMsg='السكربت المنشور قديم. الصق Code.gs الجديد ثم Deploy > Manage deployments > Edit > New version > Deploy';return false}
   if(!(r.items||[]).length){S.invMsg='السكربت لم يجد بيانات. التبويب: "'+(r.sheet||'غير موجود')+'" — الأعمدة: '+(r.headers||[]).join(' | ');return false}
-  setInv(r.items);S.invMsg='';return true}catch(e){S.invMsg='تعذّر الاتصال بالسكربت';return false}}
+  setInv(r.items);S.invMsg=r.items.every(x=>x.pi===undefined)?'تنبيه: السكربت لم يجد عمود "رقم فاتورة المشتريات" في تبويب "'+(r.sheet||'')+'" — راجع عنوان العمود':'';return true}catch(e){S.invMsg='تعذّر الاتصال بالسكربت';return false}}
 $('#gs').onclick=()=>{S.paused=true;$('#gu').value=GU();$('#au').checked=!!S.auto;$('#ao').checked=!!S.ao;ginfo();$('#dg').showModal()};
 $('#dg').addEventListener('close',()=>{S.paused=!S.stream||document.querySelector('dialog[open]')?S.paused:false});
 $('#gk').onclick=()=>{try{localStorage.setItem('vin_gs',$('#gu').value.trim());localStorage.setItem('vin_au',$('#au').checked?'1':'');localStorage.setItem('vin_ao',$('#ao').checked?'1':'')}catch(e){}S.auto=$('#au').checked?1:0;S.ao=$('#ao').checked?1:0;
@@ -331,7 +331,7 @@ $('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHT
  try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=ping')).json();$('#gi').innerHTML=!r.ok?'<small class="er">رد غير متوقع</small>':r.v?`<small class="ok">الاتصال سليم ✓ — تبويب "${E(r.sheet||'غير موجود')}": ${r.inv} سيارة (اضغط حفظ)</small>`:'<small class="er">الاتصال سليم لكن نسخة السكربت قديمة: الصق Code.gs الجديد وانشر New version</small>'}
  catch(e){$('#gi').innerHTML='<small class="er">فشل الاتصال. تأكد أن الوصول "أي شخص" وأنك نشرت نسخة جديدة</small>'}};
 $('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
- $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(!ok)$('#gi').innerHTML='<small class="er">'+E(S.invMsg)+'</small>'};
+ $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(S.invMsg)$('#gi').innerHTML=(ok?$('#gi').innerHTML+'<br>':'')+'<small class="er">'+E(S.invMsg)+'</small>'};
 S.auto=localStorage.getItem('vin_au')?1:0;S.ao=localStorage.getItem('vin_ao')?1:0;$('#gs').classList.toggle('on',!!GU());
 function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''}${x.note?' · 📝 '+E(x.note):''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
 $('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
