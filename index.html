@@ -137,7 +137,8 @@ function mt(v,fz){
 /* inventory rows from the sheet: {k:chassis or its last digits, n:name, d:extra description, y:model year, c:customs card colour, r:sheet row} */
 const ky=s=>{s=String(s||'').toUpperCase().trim();const m=s.match(/^20\d\d\s*-\s*(.+)$/)||s.match(/^(.+?)\s*-\s*20\d\d$/);return nz(m?m[1]:s)};
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
+const iv=t=>{t=String(t||'').trim();return /^#[A-Z\/!?]+/i.test(t)?'':t};
+function setInv(a,ns){S.items={};const ok=[];a.forEach(x=>{const k=ky(x.k);if(k.length<5)return;x.k=k;x.pi=iv(x.pi);x.si=iv(x.si);ok.push(x);(S.items[k]=S.items[k]||[]).push(x)});S.inv=Object.keys(S.items);
  if(!ns)try{localStorage.setItem('vin_items',JSON.stringify(ok))}catch(e){}ginfo()}
 try{setInv(JSON.parse(localStorage.getItem('vin_items')||'[]'),1)}catch(e){S.items={}}
 const KW=[['نيسان','اكس ?تريل|صني|قشقاي|باترول|نيسان|التيما|ألتيما|سنترا|كيكس|ماكسيما|نافارا'],['كيا','كيا|سبورتاج|سيراتو|بيكانتو|سورينتو|سيلتوس|كارنيفال|سونيت|كارينز'],['هيونداي','هيونداي|هيوندا|اكسنت|النترا|إلنترا|توسان|كريتا|سوناتا|فينيو|سانتافي|باليسيد'],['تويوتا','تويوتا|كورولا|كامري|يارس|هايلكس|لاندكروزر|راف ?4|برادو|فورتشنر|انوفا|إنوفا'],['سوزوكي','سوزوكي|كاري|ارتيغا|سويفت|ديزاير|بالينو|جيمني|سيليريو|فرونكس'],['فورد','فورد|اكسبلورر|إكسبلورر|تيريتوري|اكسبديشن|ايكوسبورت|رينجر'],['ميتسوبيشي','ميتسوبيشي|اتراج|أوتلاندر|اوتلاندر|اكسباندر|باجيرو'],['شيري','شيري|تيجو|اريزو|أريزو'],['مازدا','مازدا'],['هوندا','هوندا|اكورد|سيفيك']];
@@ -149,14 +150,14 @@ function pick(v){const m=mt(v,false),l=m?m.flatMap(k=>S.items[k]||[]):[];return{
 function stat(v){if(!S.inv.length)return{match:'—'};const{l,x}=pick(v);
  if(!l.length)return{match:'غير موجود'};
  if(!x)return{match:'متعدد ('+l.length+')',ref:l.map(y=>y.n).join(' | ')};
- const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,brand:x.b,code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
+ const c=cmp(v,x);return{match:c.m==='⚠'?'اختلاف':'مطابق',row:x.r,brand:x.b,pinv:x.pi||'لا توجد فاتورة مشتريات',sinv:x.si||'لا توجد فاتورة مبيعات',code:x.p,name:x.n,desc:x.d,color:x.c,iy:x.y,cm:c.m,ref:x.k}}
 function invHtml(v){
  if(!S.inv.length)return'<div class="sys er">بيانات السيستم غير محمّلة'+(S.invMsg?'<br><small>'+E(S.invMsg)+'</small>':'')+'<br><small>افتح ⚙ الإعدادات واضغط "تحديث المخزون"</small></div>';
  const{l,x}=pick(v);
  if(!l.length)return'<div class="sys er"><b>غير موجود في المخزون ✗</b><br><small>لا يوجد رقم مختصر في الشيت ينتهي به هذا الهيكل</small></div>';
  if(!x)return`<div class="sys"><b class="ok">${l.length} سيارات تنتهي بنفس الرقم، اضغط على الصحيحة:</b>`+l.slice(0,6).map((y,i)=>`<div class="pk" data-i="${i}"><b>${E(y.n)}</b> <small>${E(y.p)} · ${E(y.c)} · ${E(y.y)} · ${E(y.k)}</small></div>`).join('')+'</div>';
- const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'';
- return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${row('الهيكل المختصر',x.k)}</div>`
+ const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'',rc=(a,b,k)=>`<span>${a}</span><span class="${k||''}">${E(b)}</span>`;
+ return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${rc('فاتورة المشتريات',x.pi||'لا توجد فاتورة مشتريات',x.pi?'':'er')}${rc('فاتورة المبيعات',x.si||'لا توجد فاتورة مبيعات','')}${row('الهيكل المختصر',x.k)}</div>`
   +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(x.b||makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
   +(!x.n&&!x.c?'<div class="er">لا توجد تفاصيل (اسم/لون): حدّث Code.gs وانشر نسخة جديدة</div>':'')+'</div>'}
 
@@ -369,9 +370,9 @@ function parseTable(t){t=t.replace(/^\ufeff/,'');const d=t.split('\n')[0].includ
  if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
 function csvItems(t){const rows=parseTable(t);let hr=rows.findIndex((r,i)=>i<6&&r.some(c=>hn(c)==='description'));if(hr<0)hr=0;
  const h=(rows[hr]||[]).map(hn),ci=f=>h.findIndex(f);let cK=ci(x=>x==='description');if(cK<0)cK=0;
- const cP=ci(x=>x==='productcode'||x==='code'||x.includes('الكود')),cN=ci(x=>x==='name'||x==='الاسم'),cD=ci(x=>x.includes('الوصف')),cY=ci(x=>x.includes('سنة')),cC=ci(x=>x.includes('لون'));
+ const cP=ci(x=>x==='productcode'||x==='code'||x.includes('الكود')),cN=ci(x=>x==='name'||x==='الاسم'),cD=ci(x=>x.includes('الوصف')),cY=ci(x=>x.includes('سنة')),cC=ci(x=>x.includes('لون')),cB=ci(x=>x==='brand'||x==='الماركة'||x.includes('ماركة')),cPI=ci(x=>x.includes('فاتور')&&x.includes('مشتريات')),cSI=ci(x=>x.includes('فاتور')&&x.includes('مبيعات'));
  const g=(r,c)=>c>=0?String(r[c]||'').trim():'';const out=[];
- rows.slice(hr+1).forEach((r,i)=>{const k=g(r,cK);if(k)out.push({k,p:g(r,cP),n:g(r,cN),d:g(r,cD),y:g(r,cY),c:g(r,cC),r:hr+i+2})});return out}
+ rows.slice(hr+1).forEach((r,i)=>{const k=g(r,cK);if(k)out.push({k,b:g(r,cB),p:g(r,cP),n:g(r,cN),d:g(r,cD),y:g(r,cY),c:g(r,cC),pi:g(r,cPI),si:g(r,cSI),r:hr+i+2})});return out}
 $('#gc').onclick=()=>$('#fc').click();
 $('#fc').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setInv(csvItems(await f.text()));if(!S.inv.length)$('#gi').innerHTML='<small class="er">الملف لا يحتوي بيانات: تأكد أنه تبويب النتيجة وفيه عمود Description</small>'}catch(x){$('#gi').innerHTML='<small class="er">تعذّرت قراءة الملف</small>'}e.target.value=''};
 
