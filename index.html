@@ -317,7 +317,7 @@ const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e)
 const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
 function hist(v,src,note){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',note:note||'',who:WHO().trim(),sent:0,mt:m?1:0});HS(a);
- if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src,note,WHO().trim()).then(o=>toast(o.msg,o.dup?8000:5000,!o.ok||o.dup))}}
+ if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);{const w=WHO().trim();S.sq=(S.sq||Promise.resolve()).then(()=>sendRetry(v,src,note,w)).then(o=>toast(o.msg,5000,!o.ok||o.dup))}}}
 async function checkSeen(v){const u=GU();if(!u||v.length!==17)return;
  try{const st=stat(v),j=await(await fetch(u+(u.includes('?')?'&':'?')+'action=seen&vin='+v+'&row='+(st.row||''))).json();
   if(S.cur!==v||!j.seen)return;const me=WHO().trim(),l=j.seen.list||[],mine=l.find(x=>x.who===me),others=l.filter(x=>x.who!==me),t=[];
@@ -327,9 +327,10 @@ async function checkSeen(v){const u=GU();if(!u||v.length!==17)return;
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
 function sendGS(v,src,note,who){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
  const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,note:note||'',who:who||''},stat(v)));
- return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,msg:'خطأ في السكربت: '+j.err};if(j.dup){mark(v);return{ok:true,dup:1,msg:'⚠ جُردت بالفعل بواسطة '+(j.dup.who||'؟')+' ('+j.dup.t+') — لم تُسجَّل مرة ثانية'}}mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
+ return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,lock:/lock|التأمين|مهلة|timeout/i.test(j.err),msg:'خطأ في السكربت: '+j.err};if(j.dup){mark(v);return{ok:true,dup:1,msg:'⚠ جُردت بالفعل بواسطة '+(j.dup.who||'؟')+' ('+j.dup.t+') — لم تُسجَّل مرة ثانية'}}mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
   .catch(()=>fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).then(()=>{mark(v);return{ok:true,msg:'أُرسل للشيت (بدون تأكيد)'}}).catch(()=>({ok:false,msg:'تعذّر الإرسال، تحقق من الإنترنت'})))}
-function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s,x.note,x.who))}
+async function sendRetry(v,src,note,who){let o;for(let k=0;k<3;k++){o=await sendGS(v,src,note,who);if(o.ok||!o.lock)break;toast('الشيت مشغول، إعادة المحاولة…',3000);await sleep(2500+k*2000)}return o}
+function retry(){if(GU())S.sq=H().filter(x=>!x.sent).reduce((p,x)=>p.then(()=>sendRetry(x.v,x.s,x.note,x.who)),S.sq||Promise.resolve())}
 function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم${x?' — مثال: '+E(x[0].n)+' | '+E(x[0].y)+' | '+E(x[0].c):''}</small>`}
 async function loadInv(){const u=GU();if(!u){S.invMsg='لم يُدخل رابط الشيت';return false}
  try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();
