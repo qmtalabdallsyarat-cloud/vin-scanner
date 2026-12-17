@@ -320,8 +320,10 @@ function hist(v,src,note){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v)
  if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src,note,WHO().trim()).then(o=>toast(o.msg,o.dup?8000:5000,!o.ok||o.dup))}}
 async function checkSeen(v){const u=GU();if(!u||v.length!==17)return;
  try{const st=stat(v),j=await(await fetch(u+(u.includes('?')?'&':'?')+'action=seen&vin='+v+'&row='+(st.row||''))).json();
-  if(S.cur!==v||!j.seen)return;const same=!j.seen.who||j.seen.who===WHO().trim(),b=$('#sn');b.hidden=false;b.className='sys'+(same?'':' er');
-  b.innerHTML=same?'ℹ️ جُردت سابقًا ('+E(j.seen.t)+') — الاعتماد سيحدّث نفس السطر':'⚠ <b>جُردت بالفعل بواسطة '+E(j.seen.who)+'</b> ('+E(j.seen.t)+')<br><small>لو اعتمدتها لن تُسجَّل مرة ثانية</small>'}catch(e){}}
+  if(S.cur!==v||!j.seen)return;const me=WHO().trim(),l=j.seen.list||[],mine=l.find(x=>x.who===me),others=l.filter(x=>x.who!==me),t=[];
+  if(mine)t.push('ℹ️ جُردت باسمك ('+E(mine.t)+') — الاعتماد سيحدّث سطرك');
+  if(others.length)t.push('👥 جرّدها أيضًا: '+others.map(x=>E(x.who||'—')+' ('+E(x.t)+')').join('، ')+'<br><small>سيُسجَّل لك سطر مستقل باسمك</small>');
+  if(!t.length)return;const b=$('#sn');b.hidden=false;b.className='sys';b.innerHTML=t.join('<br>')}catch(e){}}
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
 function sendGS(v,src,note,who){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
  const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,note:note||'',who:who||''},stat(v)));
