@@ -61,12 +61,14 @@ input.u{font-size:13px;letter-spacing:0;text-transform:none}
 .chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px}
 .sys{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:8px 0 12px}.sys .nm{font-size:20px;font-weight:700;margin:6px 0 8px}.sys .kv{margin:6px 0 4px}.pk{padding:9px 0;border-top:1px solid var(--ln);cursor:pointer}.pk:first-of-type{border-top:0}
 textarea#nt{width:100%;margin:0 0 12px;background:var(--p);border:1px solid var(--ln);border-radius:12px;color:var(--tx);padding:10px 12px;font:inherit;font-size:14px;resize:none}
+#who{display:flex;align-items:center;gap:8px;padding:0 14px 8px;font-size:13px;color:var(--mu)}#who input,#wn2{flex:1;background:var(--p);border:1px solid var(--ln);border-radius:10px;color:var(--tx);padding:7px 10px;font:inherit;font-size:14px}#wn2{width:100%;margin:0 0 8px}.bad{border-color:var(--er)!important}
 small{color:var(--mu)}
 .ok{color:var(--ok)}.er{color:var(--er)}
 </style>
 </head>
 <body>
 <header><b>ماسح رقم الهيكل</b><span id="st">جاري التجهيز…</span><button id="gs" title="الإعدادات">⚙ الإعدادات</button><button id="hb">السجل</button></header>
+<div id="who"><span>القائم بالجرد:</span><input id="wn" maxlength="40" placeholder="اكتب اسمك (يُسجَّل على كل قراءة)" autocomplete="off"></div>
 <div id="stage">
   <video id="v" playsinline muted autoplay></video>
   <div id="box"><i></i><i></i><i></i><i></i><u></u></div>
@@ -90,6 +92,7 @@ small{color:var(--mu)}
 
 <dialog id="dr"><b>راجع الرقم ثم اعتمده</b>
   <input class="m" id="ei" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px"><div class="vin" id="rv"></div><div id="ri"></div>
+  <input id="wn2" maxlength="40" placeholder="اسم القائم بالجرد" autocomplete="off">
   <textarea id="nt" rows="2" placeholder="ملاحظات (اختياري): تظهر في تبويب القراءات"></textarea>
   <div class="acts"><button class="pri" id="again">اعتماد وإرسال للشيت</button><button id="cp">نسخ</button><button id="wa">واتساب</button><button id="sh">مشاركة</button><button id="rx">تجاهل</button></div></dialog>
 <dialog id="dm"><b>إدخال رقم الهيكل يدوياً</b><p style="margin:6px 0 12px"><small>17 خانة. الحروف I وO وQ غير مستخدمة وسيتم تصحيحها تلقائياً.</small></p>
@@ -156,8 +159,8 @@ function invHtml(v){
  const{l,x}=pick(v);
  if(!l.length)return'<div class="sys er"><b>غير موجود في المخزون ✗</b><br><small>لا يوجد رقم مختصر في الشيت ينتهي به هذا الهيكل</small></div>';
  if(!x)return`<div class="sys"><b class="ok">${l.length} سيارات تنتهي بنفس الرقم، اضغط على الصحيحة:</b>`+l.slice(0,6).map((y,i)=>`<div class="pk" data-i="${i}"><b>${E(y.n)}</b> <small>${E(y.p)} · ${E(y.c)} · ${E(y.y)} · ${E(y.k)}</small></div>`).join('')+'</div>';
- const c=cmp(v,x),row=(a,b)=>b?`<span>${a}</span><span>${E(b)}</span>`:'',rc=(a,b,k)=>`<span>${a}</span><span class="${k||''}">${E(b)}</span>`;
- return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('الماركة',x.b)}${row('الكود',x.p)}${row('الوصف',x.d)}${row('لون البطاقة',x.c)}${row('سنة الموديل',x.y)}${rc('فاتورة المشتريات',x.pi===undefined?'⚠ غير محمّلة: حدّث السكربت ثم المخزون':(x.pi||'لا توجد فاتورة مشتريات'),x.pi?'':'er')}${rc('فاتورة المبيعات',x.si===undefined?'⚠ غير محمّلة':(x.si||'لا توجد فاتورة مبيعات'),x.si===undefined?'er':'')}${row('الهيكل المختصر',x.k)}</div>`
+ const c=cmp(v,x),row=(a,b)=>`<span>${a}</span><span>${E(b)||'—'}</span>`,rc=(a,b,k)=>`<span>${a}</span><span class="${k||''}">${E(b)}</span>`;
+ return`<div class="sys"><b class="ok">✓ موجود في المخزون</b><div class="nm">${E(x.n)||'—'}</div><div class="kv">${row('كود المنتج',x.p)}${row('الماركة',x.b)}${row('الوصف / رقم الهيكل',x.k)}${row('الوصف',x.d)}${row('لون البطاقة الجمركية',x.c)}${row('سنة الموديل',x.y)}${rc('رقم فاتورة المشتريات',x.pi===undefined?'⚠ غير محمّلة: حدّث السكربت ثم المخزون':(x.pi||'لا توجد فاتورة مشتريات'),x.pi?'':'er')}${rc('رقم فاتورة المبيعات',x.si===undefined?'⚠ غير محمّلة':(x.si||'لا توجد فاتورة مبيعات'),x.si===undefined?'er':'')}</div>`
   +(c.m==='⚠'?`<div class="er">⚠ الماركة في السيستم (${E(x.b||makerOf(x.n+' '+x.d))}) لا تطابق الهيكل (${E(info(v).m)})</div>`:'')
   +(!x.n&&!x.c?'<div class="er">لا توجد تفاصيل (اسم/لون): حدّث Code.gs وانشر نسخة جديدة</div>':'')+'</div>'}
 
@@ -267,7 +270,7 @@ function live(s){const L=$('#live');if(!L.children.length)for(let i=0;i<17;i++)L
 /* result */
 function beep(){if(S.vib&&navigator.vibrate)navigator.vibrate([60,40,60]);if(!S.snd)return;try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=1040;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.14)}catch(e){}}
 function done(v,src){S.t0=Date.now();S.reads=[];S.cur=v;S.src=src;beep();
- if(S.auto&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
+ if(S.auto&&WHO().trim()&&(mt(v,false)||ck(v))){S.paused=true;hist(v,src);toast('تم الاعتماد '+v.slice(-6));live('');setTimeout(()=>{if(!document.querySelector('dialog[open]'))S.paused=false},2000);return}
  S.paused=true;show(v,src)}
 function show(v,src){S.sel=null;$('#nt').value='';S.cur=v;S.src=src||'';$('#ei').value=v;rinfo();$('#dr').showModal()}
 function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.now();loadInv().then(()=>{if($('#dr').open)rinfo()})}
@@ -278,7 +281,7 @@ function rinfo(){if(!S.inv.length&&GU()&&Date.now()-(S.lt||0)>20000){S.lt=Date.n
 $('#ei').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[OQ]/g,'0').replace(/I/g,'1').replace(/[^A-Z0-9]/g,'');S.cur=e.target.value;rinfo()};
 $('#ri').onclick=e=>{const d=e.target.closest('.pk');if(!d)return;S.sel=pick(S.cur).l[+d.dataset.i];rinfo()};
 $('#rx').onclick=()=>$('#dr').close();
-$('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}hist(S.cur,S.src,$('#nt').value.trim());$('#dr').close();live('');S.paused=false};
+$('#again').onclick=()=>{if(S.cur.length!==17){$('#ei').focus();return}if(!WHO().trim()){$('#wn2').classList.add('bad');$('#wn2').placeholder='⚠ اكتب اسم القائم بالجرد أولاً';$('#wn2').focus();return}hist(S.cur,S.src,$('#nt').value.trim());$('#dr').close();live('');S.paused=false};
 $('#dr').addEventListener('close',()=>{S.t0=Date.now();if(S.stream&&S.ready&&!$('#dm').open)S.paused=false});
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.cur);$('#cp').textContent='تم النسخ ✓'}catch(e){}setTimeout(()=>$('#cp').textContent='نسخ',1500)};
 $('#wa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('رقم الهيكل: '+S.cur),'_blank');
@@ -304,17 +307,21 @@ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f||!S.w){if(!S.w)$('#s
  }catch(x){$('#st').textContent='تعذّرت قراءة الصورة';S.paused=!S.stream}e.target.value=''};
 
 /* history + sheet */
+const WHO=()=>{try{return localStorage.getItem('vin_who')||''}catch(e){return''}};
+$('#wn').value=$('#wn2').value=WHO();
+$('#wn').oninput=e=>{try{localStorage.setItem('vin_who',e.target.value)}catch(x){}$('#wn2').value=e.target.value};
+$('#wn2').oninput=e=>{e.target.classList.remove('bad');try{localStorage.setItem('vin_who',e.target.value)}catch(x){}$('#wn').value=e.target.value};
 const H=()=>{try{return JSON.parse(localStorage.getItem('vin_h')||'[]')}catch(e){return[]}};
 const HS=a=>{try{localStorage.setItem('vin_h',JSON.stringify(a.slice(0,500)))}catch(e){}};
 const GU=()=>{try{return localStorage.getItem('vin_gs')||''}catch(e){return''}};
-function hist(v,src,note){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',note:note||'',sent:0,mt:m?1:0});HS(a);
- if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src,note).then(o=>toast(o.msg,5000,!o.ok))}}
+function hist(v,src,note){const i=info(v),m=mt(v,false),a=H().filter(x=>x.v!==v);a.unshift({v,t:Date.now(),s:src,y:'',c:i.c,n:(pick(v).x||{}).n||'',note:note||'',who:WHO().trim(),sent:0,mt:m?1:0});HS(a);
+ if(!GU())toast('لم يُرسل: اربط الشيت من ⚙ الإعدادات أولاً',5000,1);else{toast('جاري الإرسال للشيت…',8000);sendGS(v,src,note,WHO().trim()).then(o=>toast(o.msg,5000,!o.ok))}}
 function mark(v){const a=H(),r=a.find(x=>x.v===v);if(r){r.sent=1;HS(a)}}
-function sendGS(v,src,note){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
- const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,note:note||''},stat(v)));
+function sendGS(v,src,note,who){const u=GU();if(!u)return Promise.resolve({ok:false,msg:'لم يُربط الشيت'});const i=info(v);
+ const body=JSON.stringify(Object.assign({vin:v,src,year:i.y||'',country:i.c,maker:i.m||'',ck:i.ck,note:note||'',who:who||''},stat(v)));
  return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body}).then(x=>x.json()).then(j=>{if(j.err)return{ok:false,msg:'خطأ في السكربت: '+j.err};mark(v);return{ok:true,msg:'أُرسل للشيت ✓'+(j.row?' (صف '+j.row+' في القراءات)':'')}})
   .catch(()=>fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).then(()=>{mark(v);return{ok:true,msg:'أُرسل للشيت (بدون تأكيد)'}}).catch(()=>({ok:false,msg:'تعذّر الإرسال، تحقق من الإنترنت'})))}
-function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s,x.note))}
+function retry(){if(GU())H().filter(x=>!x.sent).forEach(x=>sendGS(x.v,x.s,x.note,x.who))}
 function ginfo(){const x=Object.values(S.items||{})[0];$('#gi').innerHTML=`<small>المخزون المحمّل: ${S.inv.length} رقم${x?' — مثال: '+E(x[0].n)+' | '+E(x[0].y)+' | '+E(x[0].c):''}</small>`}
 async function loadInv(){const u=GU();if(!u){S.invMsg='لم يُدخل رابط الشيت';return false}
  try{const r=await(await fetch(u+(u.includes('?')?'&':'?')+'action=inv')).json();
@@ -333,7 +340,7 @@ $('#gt').onclick=async()=>{const u=$('#gu').value.trim();if(!u){$('#gi').innerHT
 $('#gv').onclick=async()=>{const u=$('#gu').value.trim();if(u)try{localStorage.setItem('vin_gs',u)}catch(e){}
  $('#gi').innerHTML='<small>جاري التحديث…</small>';const ok=await loadInv();if(S.invMsg)$('#gi').innerHTML=(ok?$('#gi').innerHTML+'<br>':'')+'<small class="er">'+E(S.invMsg)+'</small>'};
 S.auto=localStorage.getItem('vin_au')?1:0;S.ao=localStorage.getItem('vin_ao')?1:0;$('#gs').classList.toggle('on',!!GU());
-function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''}${x.note?' · 📝 '+E(x.note):''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
+function renderH(){const a=H();$('#hl').innerHTML=a.length?a.map((x,i)=>`<div class="hi"><div><code>${x.v}</code><br><small>${E(x.n)||x.c||''}${x.note?' · 📝 '+E(x.note):''}${x.who?' · 👤 '+E(x.who):''} · ${x.s} · ${new Date(x.t).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'})}</small></div><small>${x.mt?'📦':''}${x.sent?'☁':'📱'}</small><button data-c="${x.v}">نسخ</button><button data-d="${i}">حذف</button></div>`).join(''):'<p><small>لا توجد قراءات بعد. (☁ = وصلت للشيت، 📱 = على الجهاز فقط، 📦 = مطابق للمخزون)</small></p>'}
 $('#hb').onclick=()=>{S.paused=true;$('#hs').textContent='';renderH();$('#dh').showModal()};
 $('#hl').onclick=e=>{const b=e.target;if(b.dataset.c)navigator.clipboard.writeText(b.dataset.c).catch(()=>{});if(b.dataset.d){const a=H();a.splice(+b.dataset.d,1);HS(a);renderH()}};
 $('#hq').onclick=()=>$('#dh').close();
@@ -368,9 +375,9 @@ const hn=x=>String(x).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,'');
 function parseTable(t){t=t.replace(/^\ufeff/,'');const d=t.split('\n')[0].includes('\t')?'\t':',',rows=[];let r=[],c='',q=0;
  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=0}else c+=ch}else if(ch==='"')q=1;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
  if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
-function csvItems(t){const rows=parseTable(t);let hr=rows.findIndex((r,i)=>i<6&&r.some(c=>hn(c)==='description'));if(hr<0)hr=0;
- const h=(rows[hr]||[]).map(hn),ci=f=>h.findIndex(f);let cK=ci(x=>x==='description');if(cK<0)cK=0;
- const cP=ci(x=>x==='productcode'||x==='code'||x.includes('الكود')),cN=ci(x=>x==='name'||x==='الاسم'),cD=ci(x=>x.includes('الوصف')),cY=ci(x=>x.includes('سنة')),cC=ci(x=>x.includes('لون')),cB=ci(x=>x==='brand'||x==='الماركة'||x.includes('ماركة')),cPI=ci(x=>x.includes('فاتور')&&x.includes('مشتريات')),cSI=ci(x=>x.includes('فاتور')&&x.includes('مبيعات'));
+function csvItems(t){const rows=parseTable(t);let hr=rows.findIndex((r,i)=>i<6&&r.some(c=>hn(c)==='description'||hn(c).includes('رقمالهيكل')));if(hr<0)hr=0;
+ const h=(rows[hr]||[]).map(hn),ci=f=>h.findIndex(f);let cK=ci(x=>x==='description');if(cK<0)cK=ci(x=>x.includes('رقمالهيكل'));if(cK<0)cK=0;
+ const cP=ci(x=>x==='productcode'||x==='code'||x.includes('كودالمنتج')||x.includes('الكود')),cN=ci(x=>x==='name'||x==='الاسم'),cD=ci((x,i)=>i!==cK&&x.includes('الوصف')),cY=ci(x=>x.includes('سنة')),cC=ci(x=>x.includes('لون')),cB=ci(x=>x==='brand'||x==='الماركة'||x.includes('ماركة')),cPI=ci(x=>x.includes('فاتور')&&x.includes('مشتريات')),cSI=ci(x=>x.includes('فاتور')&&x.includes('مبيعات'));
  const g=(r,c)=>c>=0?String(r[c]||'').trim():'';const out=[];
  rows.slice(hr+1).forEach((r,i)=>{const k=g(r,cK);if(k)out.push({k,b:g(r,cB),p:g(r,cP),n:g(r,cN),d:g(r,cD),y:g(r,cY),c:g(r,cC),pi:g(r,cPI),si:g(r,cSI),r:hr+i+2})});return out}
 $('#gc').onclick=()=>$('#fc').click();
